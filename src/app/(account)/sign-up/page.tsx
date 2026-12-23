@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 
 export default function SignUp() {
   const inviteRequired = requiresBetaInvite(process.env);
-  return <><h1>Create an account</h1>{inviteRequired&&<p>Use the email and code from your invitation.</p>}<AccountForm kind="sign-up" inviteRequired={inviteRequired}/><p className={styles.small}>Use a password with at least 12 characters.</p><div className={styles.links}><Link href="/sign-in">Already have an account? Sign in</Link></div></>;
+  return <><h1>Create an account</h1>{inviteRequired?<p>Adults 18 or older only. Use the email and code from your invitation.</p>:<p>Local development · No invitation code required.</p>}<AccountForm kind="sign-up" inviteRequired={inviteRequired}/><p className={styles.small}>Use a password with at least 12 characters.</p><div className={styles.links}><Link href="/guidelines#beta">Beta terms and privacy notice</Link><Link href="/sign-in">Already have an account? Sign in</Link></div></>;
 }

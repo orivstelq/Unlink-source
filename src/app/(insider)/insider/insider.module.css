@@ -43,3 +43,10 @@
   .scope>header { gap:6px 10px; }
   .scope>header :global(.theme-control label) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 }
+.scope>header{background:var(--canvas);border-bottom:1px solid var(--line)}
+.scope .navigation a{min-height:44px;padding-inline:10px;text-decoration:none;border-radius:var(--radius-control)}
+.scope .navigation a[aria-current]{background:var(--selected)}
+.scope>main{padding-inline:var(--gutter);max-width:54rem;margin-inline:auto}
+.scope h1{letter-spacing:-.035em}
+.scope article{line-height:var(--leading-reading)}
+@media(max-width:760px){.scope .navigation{flex-wrap:wrap;min-width:0;max-width:100%;overflow:visible;gap:2px}.navigation a{flex:none}}

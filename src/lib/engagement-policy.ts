@@ -1,6 +1,11 @@
 import { PostInputError, UUID_PATTERN, validatePostInput } from "./post-policy";
 
 export const STORY_CATEGORIES = {
+  observations: "Everyday observations",
+  discoveries: "Small discoveries",
+  mishaps: "Things that went wrong",
+  experiments: "Experiments",
+  wins: "Small wins",
   confessions: "Career confessions",
   interviews: "Interview experiences",
   culture: "Workplace culture",

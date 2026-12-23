@@ -1,4 +1,13 @@
-# Project milestones
+# Changelog
+
+## 2.3.3
+
+- Expanded community discussions, clubs, Stories and Workbench with a labelled founding library.
+- Improved feed discovery, reading positions, keyboard navigation and mobile layouts.
+- Added revision-specific code feedback, private review, discussion outcomes and credit history.
+- Strengthened account-scoped drafts, invitation redemption, migration checks and release safeguards.
+
+Project milestones
 
 ## Portfolio release · v0.8.0
 

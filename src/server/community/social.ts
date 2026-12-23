@@ -6,7 +6,7 @@ import {UUID_PATTERN,PostInputError} from "@/lib/post-policy";
 import { validateRequestId } from "@/lib/post-policy";
 import { replyInput } from "@/lib/social-policy";
 import type { InteractionState, Reply, SavedEntry } from "@/types/social";
-import { currentIdentity } from "../auth/identity";
+import { assertExpectedPublicProfile, currentIdentity } from "../auth/identity";
 import { getContentDatabase, getSafetyDatabase, getWriterDatabase, runtimeDatabaseTarget } from "../db/clients";
 import { addTotals,addImages } from "../db/content";
 import { CommunityError } from "./errors";
@@ -25,6 +25,7 @@ export function socialFailure(error: unknown): never {
   throw new CommunityError(503, "Community interactions are temporarily unavailable. Retry safely.");
 }
 export async function publishReply(headers: Headers, rootId: string, value: Record<string, unknown>) {
+  await assertExpectedPublicProfile(headers);
   postIdentifier(rootId); const input = replyInput(value); const key = validateRequestId(headers.get("idempotency-key"));
   const identity = await currentIdentity(headers);
   try {
@@ -45,26 +46,44 @@ export async function setInteraction(headers: Headers, id: string, kind: "like" 
 }
 export async function withViewer<T extends { id: string }>(headers: Headers, items: T[]): Promise<(T & InteractionState)[]> {
   if (!items.length) return [];
+  let personal:{relayed:string[];finished:string[]}={relayed:[],finished:[]};
   let rows: { id: string; liked: boolean; saved: boolean }[] = [];
   try {
     const identity = await currentIdentity(headers);
     const db = await getSafetyDatabase(authSettings(process.env).target);
+    const [extras]=await db.$queryRaw<{value:typeof personal}[]>`SELECT community.personal_items(${identity.sessionId}::uuid,${items.map(i=>i.id)}::uuid[]) AS value`;
+    personal=extras.value;
     rows = await db.$queryRaw`SELECT * FROM community.viewer_interactions(${identity.sessionId}::uuid,${items.map((item) => item.id)}::uuid[])`;
   } catch { /* Unknown state stays null; public browsing remains available without account services. */ }
   const states = new Map(rows.map((row) => [row.id, { liked: row.liked, saved: row.saved }]));
-  return items.map((item) => ({ ...item, liked: null, saved: null, ...states.get(item.id) }));
+  return items.map((item) => ({ ...item, liked: null, saved: null, ...states.get(item.id), ...(personal.relayed.includes(item.id)?{relayed:true}:{}), ...(personal.finished.includes(item.id)?{finished:true}:{}) }));
 }
-export async function replyPage(rootId: string, query: URLSearchParams, headers: Headers) {
+export async function replyPage(rootId: string, query: URLSearchParams, headers: Headers, anchor?:string) {
+  if(anchor&&!UUID_PATTERN.test(anchor))throw new PostInputError("Invalid reply link.");
   postIdentifier(rootId); const { limit, cursor } = parseFeedQuery(query, `replies:${rootId.toLowerCase()}`);
   const target = runtimeDatabaseTarget();
   try {
     const db = await getContentDatabase(target);
-    const rows = await db.$queryRaw<{ id: string; body: string; created_at: Date; author_id: string | null; username: string | null; parent_id: string | null; depth: number; unavailable: boolean }[]>`
+    type Row={ earlier?: boolean; id: string; body: string; created_at: Date; author_id: string | null; username: string | null; parent_id: string | null; depth: number; unavailable: boolean };
+    const rows = anchor&&!cursor? await db.$queryRaw<Row[]>`
+       WITH target AS MATERIALIZED (
+         SELECT p.id,p.body,p.created_at,a.id AS author_id,a.username,p.parent_id,p.depth,false unavailable
+         FROM community.posts p JOIN community.profiles a ON a.id=p.profile_id
+         WHERE p.id=${anchor}::uuid AND p.root_post_id=${rootId}::uuid AND p.is_reply AND p.listed AND NOT a.archived
+         AND p.thread_removed_at IS NULL AND community.public_item_visible(p.id) AND community.public_item_visible(${rootId}::uuid)
+       ) SELECT t.*, EXISTS (
+            SELECT FROM community.reply_page(${rootId}::uuid,NULL,NULL,1) first_reply
+            WHERE (first_reply.created_at,first_reply.id)<(t.created_at,t.id)
+          ) earlier FROM target t UNION ALL SELECT r.*,false earlier FROM target t
+         CROSS JOIN LATERAL community.reply_page(${rootId}::uuid,t.created_at,t.id,${limit}::integer) r
+       ORDER BY created_at,id` : await db.$queryRaw<Row[]>`
      SELECT * FROM community.reply_page(${rootId}::uuid,${cursor?.createdAt ?? null}::timestamptz,${cursor?.id ?? null}::uuid,${limit + 1}::integer)`;
+    if(anchor&&!rows.length) throw new CommunityError(404,"Reply unavailable.");
     const more = rows.length > limit; if (more) rows.pop();
-    const replies: Reply[] = rows.map((r) => ({ id: r.id, body: r.body, createdAt: r.created_at.toISOString(), author: r.author_id && r.username ? { id: r.author_id, username: r.username } : null, parentId: r.parent_id, depth: r.depth, unavailable: r.unavailable, likeCount: 0, replyCount: 0, liked: null, saved: null }));
+    const exampleIds=new Set((await db.$queryRaw<{id:string}[]>`SELECT id FROM community.profiles WHERE example AND id=ANY(${rows.flatMap(r=>r.author_id?[r.author_id]:[])}::uuid[])`).map(r=>r.id));
+    const replies: Reply[] = rows.map((r) => ({ id: r.id, body: r.body, createdAt: r.created_at.toISOString(), author: r.author_id && r.username ? { id: r.author_id, username: r.username,...(exampleIds.has(r.author_id)?{example:true}:{}) } : null, parentId: r.parent_id, depth: r.depth, unavailable: r.unavailable, likeCount: 0, replyCount: 0, liked: null, saved: null }));
     const result = await withViewer(headers, await addTotals(replies, target)); const last = replies.at(-1);
-    return { replies: result, nextCursor: more && last ? encodeFeedCursor(last, `replies:${rootId.toLowerCase()}`) : null };
+    return { earlier: !!cursor || !!rows[0]?.earlier, replies: result, nextCursor: more && last ? encodeFeedCursor(last, `replies:${rootId.toLowerCase()}`) : null };
   } catch (error) { return socialFailure(error); }
 }
 export async function savedPage(headers: Headers, query: URLSearchParams) {

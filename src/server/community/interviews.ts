@@ -25,7 +25,7 @@ export async function publishInterview(headers: Headers, value: Record<string, u
    '28000':[401,'Sign in with a confirmed email to continue.'],UL428:[403,'Choose your public username at /onboarding before publishing.'],
    UL403:[403,'This Room or company is not open for new experiences.'],UL404:[404,'That Room or company is unavailable.'],
    UL409:[409,'This submission key was used for different content. Inspect your post before retrying.'],UL410:[410,'That experience is no longer available.'],
-   UL429:[429,'You can publish five posts or experiences per minute. Wait before trying again.'],
+   UL424: [429, "No posting slots left in the last 24 hours."], UL429:[429,'You can publish five posts or experiences per minute. Wait before trying again.'],
    '22023':[400,'Check the interview fields, Room and company selection.'],'23514':[400,'Check the bounded interview fields.'],'22001':[400,'One of the interview fields is too long.'],
   };
   if (code && errors[code]) throw new CommunityError(...errors[code]);

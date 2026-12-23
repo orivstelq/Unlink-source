@@ -1,30 +1,25 @@
 # Unlink
 
-Unlink is a text-first, pseudonymous community for talking about work. It brings professional discussions, interview experiences, and career decisions into a responsive web app. The hosted beta uses invitation-only registration. Visitors can browse content published to public surfaces.
+Unlink is an invite-only pseudonymous community for conversations, clubs, projects and collaborative problem solving. Students and professionals can share what they are building, ask questions, discuss decisions and follow the outcomes of conversations.
 
-## Features
+![Desktop discussion feed](docs/screenshots/Feed-1440-light.jpg)
 
-- **Rooms and Feed** bring together professional discussions, replies, reactions, and saved posts.
-- **Explore** supports chronological and ranked discovery across professions. Company and Interview pages provide additional ways to browse career information.
-- **Stories and Open Loops** support short professional experiences and follow-ups on decisions or outcomes.
-- **Daily Pulse and Weekly Reveal** provide scheduled polls and moderated recaps. Poll results use participation thresholds.
-- **Insider** provides a separate access-controlled publishing surface. Reporting, moderation, and account deletion are built in.
+[Mobile Stories reader](docs/screenshots/Stories-390-dark.jpg)
 
-## Architecture and security
+## What you can do
 
-Unlink runs as a TypeScript application using Next.js App Router and React. Server-side handlers and data modules use PostgreSQL through Prisma and the PostgreSQL driver. SQL migrations define row-level security, database functions, and the schema. Runtime connections use restricted roles for their specific responsibilities, separate from migration credentials. Discovery ranking runs in PostgreSQL.
+- Browse discussions through the chronological Feed, recommendations, search and topic-based clubs.
+- Publish text posts, reply in threads, save reading lists and follow discussion outcomes.
+- Share code and revision-specific feedback in Workbench or request private Blind Review.
+- Participate in Stories, club challenges and scheduled questions.
 
-Better Auth handles password hashing, sessions, email verification, and password reset. Hosted signup requires an invitation bound to the recipient's email address. Public profile responses keep private authentication and ownership fields separate. The app checks sessions and permissions server-side for protected actions. The text-first beta keeps uploads disabled. The hosted stack uses Railway, Supabase PostgreSQL, and Resend.
+## Architecture
 
-Pseudonymity limits what the app publishes about an account. Public posts and profiles remain visible to visitors, and details a person shares can identify them.
+The application uses Next.js App Router, React, TypeScript, PostgreSQL, Prisma and Better Auth. Search and discovery run in PostgreSQL. Forward-only SQL migrations define the data model, restricted runtime roles and database permission boundaries.
 
-See [Architecture](docs/architecture.md) for the request and database boundaries.
+Public profiles use pseudonyms and keep private authentication fields separate. Protected actions derive permissions from the authenticated session. Hosted registration binds a single-use, expiring invitation to its approved email. The founding library uses clearly identified fictional profiles.
 
-## Screenshots
-
-![Unlink Feed in the desktop layout, with navigation and a discovery sidebar around an empty feed](docs/screenshots/feed-desktop.png)
-
-[View the mobile landing page](docs/screenshots/home-mobile.png). Both screenshots show guest views without member content.
+See the [architecture overview](docs/architecture.md) and [source release notes](docs/public-release.md).
 
 ## Run locally
 
@@ -64,8 +59,8 @@ npm test
 npm run build
 ```
 
-Run `npm run test:db` against the configured disposable test database before `npm run test:e2e`. Install the Playwright browsers for the browser suite. See [release validation](docs/validation.md) for the targeted Discovery commands and coverage limits.
+Run `npm run test:db` against the configured disposable test database before `npm run test:e2e`. Install the Playwright browsers for the browser suite. Video-dependent cases require the pinned worker image. The hosted text-only release keeps media disabled.
 
 ## License
 
-[MIT](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md) for the bundled fonts and dependency licensing.
+[MIT](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md).

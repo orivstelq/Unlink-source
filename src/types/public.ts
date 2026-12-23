@@ -1,6 +1,7 @@
 export type PublicProfile = {
   id: string;
   username: string;
+  example?: boolean;
 };
 
 export type PublicRoom = {
@@ -12,6 +13,12 @@ export type PublicRoom = {
 };
 
 export type PublicPost = {
+  example?: boolean;
+  club?: string;
+  format?: string;
+  deadline?: string;
+  relayed?: boolean;
+  finished?: boolean;
   structured?: import("../lib/structured-post-policy").StructuredContent;
   attachments?: import('../lib/video-policy').PublicAttachment[];
   images?: import("../lib/media-policy").PublicImage[];

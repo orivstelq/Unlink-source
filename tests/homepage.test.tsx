@@ -25,12 +25,12 @@ test("the public entry renders without browser APIs and keeps the synthetic prev
   assert.match(html, />Beta</);
   assert.match(html, /href="#app-main">Skip to content/);
   assert.match(html, /<main id="app-main" tabindex="-1"/);
-  assert.match(html, /Request an invite/);
+  assert.match(html, /Explore Unlink/);
   assert.match(html, /Redeem an invite/);
   for (const route of ["/feed", "/rooms", "/explore", "/interviews", "/insider", "/sign-up", "/sign-in"]) {
     assert.ok(html.includes(`href="${route}"`));
   }
-  assert.ok(html.includes('href="#request-invite"'));
+
   assert.doesNotMatch(html, /Our Promise|LOCAL PREVIEW|your\.space|Publish locally/);
 });
 
@@ -41,9 +41,12 @@ test("invite requests require a configured mailbox and preserve the redeem flow"
     delete process.env[variable];
     const closed = renderToStaticMarkup(<EntryView signedIn={false}/>);
     assert.match(closed, /Invite requests are currently closed/);
-    assert.doesNotMatch(closed, /mailto:/);
+    assert.doesNotMatch(closed, /mailto:|href="#request-invite"/);
     process.env[variable] = "invites@example.test";
-    assert.match(renderToStaticMarkup(<EntryView signedIn={false}/>), /mailto:invites@example\.test\?subject=Unlink%20beta%20invite/);
+    const open=renderToStaticMarkup(<EntryView signedIn={false}/>);
+    assert.match(open,/Request an invite/);
+    assert.ok(open.includes('href="#request-invite"'));
+    assert.match(open, /mailto:invites@example\.test\?subject=Unlink%20beta%20invite/);
     process.env[variable] = "invites@example.test?bcc=another@example.test";
     assert.doesNotMatch(renderToStaticMarkup(<EntryView signedIn={false}/>), /mailto:/);
   } finally {

@@ -1682,68 +1682,6 @@ test("real Next.js HTTP authentication, onboarding, and persistent community", {
     for(let i=0;i<8;i++){const r=await imageUpload(user.jar);if(r.status===429)break;assert.equal(r.status,201);}assert.equal((await imageUpload(user.jar)).status,429);
   });
 
-  const videoFixtures=syntheticVideos(true);t.after(()=>rm(videoFixtures,{recursive:true,force:true}));
-  const videoBytes=await readFile(resolve(videoFixtures,'brief.mp4'));sensitive.push('unlinked-synthetic-private-metadata');
-  const videoOwner=await poster(),videoOther=await poster();let persistentVideo='',videoPost='';
-  const videoUpload=(jar:CookieJar|undefined,bytes=videoBytes,key=randomUUID(),extra:Record<string,string>={})=>fetch(`${origin}/api/videos`,{method:'POST',headers:{origin,'Content-Type':'video/mp4','Idempotency-Key':key,...(jar?{cookie:jar.header()}:{}),...extra},body:new Uint8Array(bytes)});
-  await t.test('HTTP video admission rejects unauthorized, forged, oversized, wrong-origin and stale-account requests',async()=>{
-    assert.equal((await videoUpload(undefined)).status,401);
-    assert.equal((await videoUpload(videoOwner.jar,Buffer.from('<svg>fake.mp4</svg>'))).status,400);
-    assert.equal((await videoUpload(videoOwner.jar,videoBytes,randomUUID(),{'Content-Type':'video/webm'})).status,415);
-    assert.equal((await videoUpload(videoOwner.jar,Buffer.alloc(8*1024*1024+1))).status,413);
-    assert.equal((await videoUpload(videoOwner.jar,videoBytes,randomUUID(),{origin:'https://untrusted.example'})).status,403);
-    assert.equal((await videoUpload(videoOther.jar,videoBytes,randomUUID(),{'X-Unlinked-Profile':videoOwner.profile.id})).status,409);
-  });
-  await t.test('HTTP video queue processing, owner previews, mixed publishing, ranges, HEAD and transcripts use real isolated outputs',async()=>{
-    const key=randomUUID(),uploaded=await videoUpload(videoOwner.jar,videoBytes,key);assert.equal(uploaded.status,202);const queued=await uploaded.json();persistentVideo=queued.id;mediaIds.add(persistentVideo);
-    assert.deepEqual(Object.keys(queued).sort(),['id','state','replayed'].sort());assert.equal(queued.state,'queued');for(const retry of await Promise.all([videoUpload(videoOwner.jar,videoBytes,key),videoUpload(videoOwner.jar,videoBytes,key)])){assert.equal(retry.status,200);assert.equal((await retry.json()).id,persistentVideo);}
-    assert.equal((await request(`/api/videos/${persistentVideo}`)).status,404);assert.equal((await request(`/api/videos/${persistentVideo}/status`,undefined,videoOther.jar)).status,404);
-    const attachment={id:persistentVideo,kind:'video',alt:'Synthetic moving shapes',transcript:'A synthetic tone. No speech.'};
-    assert.equal((await post(videoOwner.jar,{...postInput,attachments:[attachment]})).status,403);
-    assert.equal((await processSyntheticVideoJobsAsync(mediaRelative,origin)).processed,1);
-    assert.equal((await request(`/api/videos/${persistentVideo}/preview`,undefined,videoOwner.jar)).status,200);assert.equal((await request(`/api/videos/${persistentVideo}/preview`,undefined,videoOther.jar)).status,404);
-    const image=await(await imageUpload(videoOwner.jar)).json();mediaIds.add(image.id);
-    const input={roomSlug:'dev-room',title:'Synthetic HTTP mixed-media post',body:'',attachments:[{kind:'image',id:image.id,alt:'Synthetic rectangle'},attachment]};
-    assert.equal((await post(videoOther.jar,input)).status,403);assert.equal((await post(videoOwner.jar,{...input,accountId:videoOther.accountId})).status,400);
-    const receipt=randomUUID(),published=await post(videoOwner.jar,input,receipt);assert.equal(published.status,201);const value=await published.json();videoPost=value.post.id;assert.deepEqual(value.post.attachments.map((m:{id:string})=>m.id),[image.id,persistentVideo]);assert.equal((await post(videoOwner.jar,input,receipt)).status,200);
-    const payload=JSON.stringify(value);for(const secret of [videoOwner.accountId,videoOwner.password,'object_key','lease_token','unlinked-synthetic-private-metadata'])assert.ok(!payload.includes(secret));
-    const url=`${origin}/api/videos/${persistentVideo}`,full=await fetch(url);assert.equal(full.status,200);const bytes=Buffer.from(await full.arrayBuffer());assert.ok(bytes.length>1000);assert.ok(!bytes.includes(Buffer.from('unlinked-synthetic-private-metadata')));assert.match(full.headers.get('cache-control')??'',/private.*no-store/);
-    const range=await fetch(url,{headers:{Range:'bytes=0-1'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,2);assert.equal(range.headers.get('content-range'),`bytes 0-1/${bytes.length}`);
-    const suffix=await fetch(url,{headers:{Range:'bytes=-10'}});assert.equal(suffix.status,206);assert.deepEqual(Buffer.from(await suffix.arrayBuffer()),bytes.subarray(-10));
-    const head=await fetch(url,{method:'HEAD',headers:{Range:'bytes=0-1'}});assert.equal(head.status,200);const advertised=head.headers.get('content-length');if(advertised!==null)assert.equal(advertised,String(bytes.length));assert.equal(head.headers.get('content-type'),'video/mp4');assert.equal(head.headers.get('accept-ranges'),'bytes');assert.equal((await head.arrayBuffer()).byteLength,0);
-    for(const range of ['bytes=999999999-','bytes=0-1,2-3','bytes=-0']){const invalid=await fetch(url,{headers:{Range:range}});assert.equal(invalid.status,416);assert.equal(invalid.headers.get('content-range'),`bytes */${bytes.length}`);}
-    const conditional=await fetch(url,{headers:{Range:'bytes=0-1','If-Range':'"unavailable-validator"'}});assert.equal(conditional.status,200);assert.equal((await conditional.arrayBuffer()).byteLength,bytes.length);
-    const captions=await request(`/api/videos/${persistentVideo}/captions`);assert.equal(captions.status,200);assert.match(captions.headers.get('content-type')??'',/text\/vtt/);assert.match(await captions.text(),/^WEBVTT/);
-    assert.equal((await request(`/api/videos/${persistentVideo}/source`)).status,404);assert.equal((await request(`/_next/image?url=${encodeURIComponent(`/api/videos/${persistentVideo}/poster`)}&w=640&q=75`)).status,400);
-    assert.equal((await socialMutation(`/api/posts/${videoPost}/saved`,videoOther.jar,'PUT')).status,200);assert.ok((await(await request('/api/me/saved',undefined,videoOther.jar)).text()).includes(persistentVideo));
-    for(const path of ['/feed','/rooms/dev-room',`/posts/${videoPost}`,`/u/${videoOwner.profile.username.toLowerCase()}`]){const html=await(await request(path,undefined,videoOwner.jar)).text();assert.ok(html.includes(`/api/videos/${persistentVideo}`));assert.ok(!html.includes('object_key'));}
-    const measurements:Record<string,{p50Ms:number;p95Ms:number;minBytes:number;maxBytes:number}>={};
-    for(const [label,path] of Object.entries({feed:'/api/posts',range:`/api/videos/${persistentVideo}`,render:`/posts/${videoPost}`})){
-      const times:number[]=[],sizes:number[]=[];
-      for(let batch=0;batch<4;batch++)await Promise.all([0,1].map(async()=>{const started=performance.now(),response=await fetch(origin+path,{headers:label==='range'?{Range:'bytes=0-1023'}:{}});assert.equal(response.status,label==='range'?206:200);sizes.push((await response.arrayBuffer()).byteLength);times.push(performance.now()-started);}));
-      times.sort((a,b)=>a-b);measurements[label]={p50Ms:Number(times[3].toFixed(2)),p95Ms:Number(times[7].toFixed(2)),minBytes:Math.min(...sizes),maxBytes:Math.max(...sizes)};
-    }
-    await writeFile('.tmp/video-http-performance.json',JSON.stringify({environment:'isolated local Next development server; warm route',samplesPerOperation:8,concurrency:2,syntheticRootPosts:(await owner.query('SELECT count(*)::int AS n FROM community.posts WHERE NOT is_reply AND deleted_at IS NULL')).rows[0].n,mediaOnMeasuredPost:2,measurements}),{mode:0o600});
-    assert.equal((await request('/api/insider',{title:'Invalid media',category:'culture',body:'Synthetic',privacyAcknowledged:true,attachments:[attachment]},videoOwner.jar,{'Idempotency-Key':randomUUID()})).status,400);
-    assert.equal((await request('/api/interviews',{...interviewFields(),attachments:[attachment]},videoOwner.jar,{'Idempotency-Key':randomUUID()})).status,400);
-  });
-  await t.test('HTTP video moderation and account deletion revoke known video, poster, caption and HEAD URLs',async()=>{
-    assert.equal((await request(`/api/posts/${videoPost}/reports`,{reason:'privacy',explanation:'Synthetic concern about video.'},videoOther.jar)).status,201);
-    assert.equal((await request(`/api/moderation/videos/${persistentVideo}`,undefined,videoOther.jar)).status,403);
-    assert.equal((await request(`/api/moderation/posts/${videoPost}/actions`,{action:'hide',version:0},imageModerator.jar)).status,200);
-    for(const ending of ['','/poster','/captions'])assert.equal((await request(`/api/videos/${persistentVideo}${ending}`)).status,404);
-    assert.equal((await fetch(`${origin}/api/videos/${persistentVideo}`,{method:'HEAD',headers:{Range:'bytes=0-1'}})).status,404);
-    assert.equal((await request(`/api/moderation/videos/${persistentVideo}`,undefined,imageModerator.jar)).status,200);
-    const review=await(await request(`/api/moderation/posts/${videoPost}`,undefined,imageModerator.jar)).json();assert.equal(review.attachments.length,2);assert.ok(!JSON.stringify(review).includes(videoOther.accountId));
-    assert.equal((await request(`/api/moderation/posts/${videoPost}/actions`,{action:'restore',version:1},imageModerator.jar)).status,200);
-    assert.equal((await accountDeletion(videoOwner.jar,videoOwner.password)).status,200);
-    for(const ending of ['','/poster','/captions'])assert.equal((await request(`/api/videos/${persistentVideo}${ending}`)).status,404);
-    assert.equal((await request(`/api/videos/${persistentVideo}/preview`,undefined,videoOwner.jar)).status,401);
-    const deleted=(await owner.query('SELECT account_id,request_id,input_hash,state FROM identity.media_uploads WHERE id=$1',[persistentVideo])).rows[0];assert.deepEqual(deleted,{account_id:null,request_id:null,input_hash:null,state:'deleted'});
-    const cleanup=JSON.parse(execFileSync(process.execPath,['--import','tsx','scripts/prune-community-retention.ts','test','--apply','--limit=100'],{env:{...process.env,NODE_ENV:'test',AUTH_BASE_URL:origin,MEDIA_STORAGE_PROVIDER:'local',MEDIA_TEST_STORAGE_DIR:mediaRelative},encoding:'utf8'}));assert.ok(cleanup.counts.erasedVideoObjects>=2);
-    assert.equal((await owner.query('SELECT count(*)::int AS n FROM identity.media_uploads WHERE id=$1',[persistentVideo])).rows[0].n,0);
-  });
-
   await t.test('community activation HTTP requires individual authority, fresh password, account context and independent review',async()=>{
     await clearLimits();const a=await moderator(),b=await poster(),ordinary=await poster();
     assert.equal((await request('/api/community-management')).status,401);
@@ -1907,8 +1845,12 @@ test("real Next.js HTTP authentication, onboarding, and persistent community", {
       assert.doesNotMatch(await (await read()).text(), /Synthetic authentic Weekly Reveal story/);
       assert.match(await (await request("/weekly-reveal", undefined, reader.jar)).text(), /Previous reveals/);
       for (const path of ["/feed", "/feed?view=discover"]) {
-        assert.match(await (await request(path, undefined, reader.jar)).text(), /Weekly Reveal/);
-        assert.doesNotMatch(await (await request(path)).text(), /Weekly Reveal/);
+        // The navigation and public story title also say “Weekly Reveal”.
+        // Only an authenticated reader may receive a dated issue link or teaser.
+        const memberFeed = await (await request(path, undefined, reader.jar)).text();
+        assert.ok(memberFeed.includes('id="reveal-teaser"') && memberFeed.includes('/weekly-reveal?week=' + week));
+        const guestFeed = await (await request(path)).text();
+        assert.ok(!/reveal-teaser|weekly-reveal\?week=/.test(guestFeed));
       }
       assert.equal((await visit(false)).status, 401);
       assert.equal((await visit(false, reader.jar, { origin: "https://other.example" })).status, 403);
@@ -1920,7 +1862,7 @@ test("real Next.js HTTP authentication, onboarding, and persistent community", {
       assert.equal((await owner.query("SELECT count(*)::int AS n FROM identity.weekly_reveal_visits WHERE account_id=$1", [reader.accountId])).rows[0].n, 0);
       assert.equal((await accountDeletion(author.jar, author.password)).status, 200);
       assert.doesNotMatch(await (await read(admin.jar)).text(), /Synthetic authentic Weekly Reveal story/);
-      assert.doesNotMatch(await (await request("/feed", undefined, admin.jar)).text(), /Weekly Reveal/);
+      assert.ok(!/reveal-teaser|weekly-reveal\?week=/.test(await (await request("/feed", undefined, admin.jar)).text()));
       assert.equal((await owner.query("SELECT count(*)::int AS n FROM community.weekly_reveal_items WHERE post_id=$1", [id])).rows[0].n, 0);
     } finally {
       await owner.query("DELETE FROM community.weekly_reveals WHERE week=$1", [week]);
@@ -1957,11 +1899,19 @@ test("real Next.js HTTP authentication, onboarding, and persistent community", {
     assert.equal((await request("/api/me/notifications")).status,401);
     assert.equal((await request("/api/me/notifications",undefined,reviewer.jar,{"x-unlinked-discussion-context":context})).status,409);
     assert.doesNotMatch(await(await request("/api/me/notifications",undefined,reviewer.jar)).text(),/Synthetic interview outcome discussion/);
-    assert.doesNotMatch(await(await request("/notifications",undefined,follower.jar)).text(),/Synthetic interview outcome discussion/);
+    // The public title can also be recommended by the sidebar. The private
+    // inbox must load only after the browser checks the discussion context.
+    const activity = await (await request("/notifications",undefined,follower.jar)).text();
+    assert.ok(activity.includes("Loading activity"));
+    assert.ok(!activity.includes(context) && !activity.includes(follower.email));
+    assert.ok(!/data-unread=|aria-label="Discussion updates"|"unread":(?:true|false)/.test(activity.replaceAll('\\', '')));
+    assert.ok(!activity.includes(JSON.stringify(JSON.parse(privateHtml).items[0])));
     assert.equal((await loop({action:"read",version:2},follower.jar)).status,200);
     assert.match(await(await request("/api/me/notifications",undefined,follower.jar)).text(),/"unread":false/);
     assert.match(await(await request("/explore?view=updates")).text(),/Synthetic interview outcome discussion/);
-    assert.match(await(await request("/feed?view=discover",undefined,follower.jar)).text(),/Chronological/);
+    const discover = await (await request("/feed?view=discover",undefined,follower.jar)).text();
+    assert.ok(/<a [^>]*href="\/feed"[^>]*>Latest<\/a>/.test(discover));
+    assert.ok(/<a [^>]*aria-current="page"[^>]*>For you<\/a>/.test(discover));
     assert.equal((await report(id,reviewer.jar)).status,201);
     assert.equal((await loop({...outcome,version:2,note:"Trying to change reported text"},author.jar)).status,409);
     const review=await(await request(`/api/moderation/posts/${id}`,undefined,reviewer.jar)).json();
@@ -2002,5 +1952,68 @@ test("real Next.js HTTP authentication, onboarding, and persistent community", {
     assert.equal((await publish(story, author.jar)).status, 410);
     assert.equal((await accountDeletion(author.jar, author.password)).status, 200);
     assert.equal((await owner.query("SELECT count(*)::int AS n FROM community.stories WHERE post_id=$1", [id])).rows[0].n, 0);
+  });
+
+  // Keep the pinned worker requirement last so a missing image cannot mask text-only failures.
+  const videoFixtures=syntheticVideos(true);t.after(()=>rm(videoFixtures,{recursive:true,force:true}));
+  const videoBytes=await readFile(resolve(videoFixtures,'brief.mp4'));sensitive.push('unlinked-synthetic-private-metadata');
+  const videoOwner=await poster(),videoOther=await poster();let persistentVideo='',videoPost='';
+  const videoUpload=(jar:CookieJar|undefined,bytes=videoBytes,key=randomUUID(),extra:Record<string,string>={})=>fetch(`${origin}/api/videos`,{method:'POST',headers:{origin,'Content-Type':'video/mp4','Idempotency-Key':key,...(jar?{cookie:jar.header()}:{}),...extra},body:new Uint8Array(bytes)});
+  await t.test('HTTP video admission rejects unauthorized, forged, oversized, wrong-origin and stale-account requests',async()=>{
+    assert.equal((await videoUpload(undefined)).status,401);
+    assert.equal((await videoUpload(videoOwner.jar,Buffer.from('<svg>fake.mp4</svg>'))).status,400);
+    assert.equal((await videoUpload(videoOwner.jar,videoBytes,randomUUID(),{'Content-Type':'video/webm'})).status,415);
+    assert.equal((await videoUpload(videoOwner.jar,Buffer.alloc(8*1024*1024+1))).status,413);
+    assert.equal((await videoUpload(videoOwner.jar,videoBytes,randomUUID(),{origin:'https://untrusted.example'})).status,403);
+    assert.equal((await videoUpload(videoOther.jar,videoBytes,randomUUID(),{'X-Unlinked-Profile':videoOwner.profile.id})).status,409);
+  });
+  await t.test('HTTP video queue processing, owner previews, mixed publishing, ranges, HEAD and transcripts use real isolated outputs',async()=>{
+    const key=randomUUID(),uploaded=await videoUpload(videoOwner.jar,videoBytes,key);assert.equal(uploaded.status,202);const queued=await uploaded.json();persistentVideo=queued.id;mediaIds.add(persistentVideo);
+    assert.deepEqual(Object.keys(queued).sort(),['id','state','replayed'].sort());assert.equal(queued.state,'queued');for(const retry of await Promise.all([videoUpload(videoOwner.jar,videoBytes,key),videoUpload(videoOwner.jar,videoBytes,key)])){assert.equal(retry.status,200);assert.equal((await retry.json()).id,persistentVideo);}
+    assert.equal((await request(`/api/videos/${persistentVideo}`)).status,404);assert.equal((await request(`/api/videos/${persistentVideo}/status`,undefined,videoOther.jar)).status,404);
+    const attachment={id:persistentVideo,kind:'video',alt:'Synthetic moving shapes',transcript:'A synthetic tone. No speech.'};
+    assert.equal((await post(videoOwner.jar,{...postInput,attachments:[attachment]})).status,403);
+    assert.equal((await processSyntheticVideoJobsAsync(mediaRelative,origin)).processed,1);
+    assert.equal((await request(`/api/videos/${persistentVideo}/preview`,undefined,videoOwner.jar)).status,200);assert.equal((await request(`/api/videos/${persistentVideo}/preview`,undefined,videoOther.jar)).status,404);
+    const image=await(await imageUpload(videoOwner.jar)).json();mediaIds.add(image.id);
+    const input={roomSlug:'dev-room',title:'Synthetic HTTP mixed-media post',body:'',attachments:[{kind:'image',id:image.id,alt:'Synthetic rectangle'},attachment]};
+    assert.equal((await post(videoOther.jar,input)).status,403);assert.equal((await post(videoOwner.jar,{...input,accountId:videoOther.accountId})).status,400);
+    const receipt=randomUUID(),published=await post(videoOwner.jar,input,receipt);assert.equal(published.status,201);const value=await published.json();videoPost=value.post.id;assert.deepEqual(value.post.attachments.map((m:{id:string})=>m.id),[image.id,persistentVideo]);assert.equal((await post(videoOwner.jar,input,receipt)).status,200);
+    const payload=JSON.stringify(value);for(const secret of [videoOwner.accountId,videoOwner.password,'object_key','lease_token','unlinked-synthetic-private-metadata'])assert.ok(!payload.includes(secret));
+    const url=`${origin}/api/videos/${persistentVideo}`,full=await fetch(url);assert.equal(full.status,200);const bytes=Buffer.from(await full.arrayBuffer());assert.ok(bytes.length>1000);assert.ok(!bytes.includes(Buffer.from('unlinked-synthetic-private-metadata')));assert.match(full.headers.get('cache-control')??'',/private.*no-store/);
+    const range=await fetch(url,{headers:{Range:'bytes=0-1'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,2);assert.equal(range.headers.get('content-range'),`bytes 0-1/${bytes.length}`);
+    const suffix=await fetch(url,{headers:{Range:'bytes=-10'}});assert.equal(suffix.status,206);assert.deepEqual(Buffer.from(await suffix.arrayBuffer()),bytes.subarray(-10));
+    const head=await fetch(url,{method:'HEAD',headers:{Range:'bytes=0-1'}});assert.equal(head.status,200);const advertised=head.headers.get('content-length');if(advertised!==null)assert.equal(advertised,String(bytes.length));assert.equal(head.headers.get('content-type'),'video/mp4');assert.equal(head.headers.get('accept-ranges'),'bytes');assert.equal((await head.arrayBuffer()).byteLength,0);
+    for(const range of ['bytes=999999999-','bytes=0-1,2-3','bytes=-0']){const invalid=await fetch(url,{headers:{Range:range}});assert.equal(invalid.status,416);assert.equal(invalid.headers.get('content-range'),`bytes */${bytes.length}`);}
+    const conditional=await fetch(url,{headers:{Range:'bytes=0-1','If-Range':'"unavailable-validator"'}});assert.equal(conditional.status,200);assert.equal((await conditional.arrayBuffer()).byteLength,bytes.length);
+    const captions=await request(`/api/videos/${persistentVideo}/captions`);assert.equal(captions.status,200);assert.match(captions.headers.get('content-type')??'',/text\/vtt/);assert.match(await captions.text(),/^WEBVTT/);
+    assert.equal((await request(`/api/videos/${persistentVideo}/source`)).status,404);assert.equal((await request(`/_next/image?url=${encodeURIComponent(`/api/videos/${persistentVideo}/poster`)}&w=640&q=75`)).status,400);
+    assert.equal((await socialMutation(`/api/posts/${videoPost}/saved`,videoOther.jar,'PUT')).status,200);assert.ok((await(await request('/api/me/saved',undefined,videoOther.jar)).text()).includes(persistentVideo));
+    for(const path of ['/feed','/rooms/dev-room',`/posts/${videoPost}`,`/u/${videoOwner.profile.username.toLowerCase()}`]){const html=await(await request(path,undefined,videoOwner.jar)).text();assert.ok(html.includes(`/api/videos/${persistentVideo}`));assert.ok(!html.includes('object_key'));}
+    const measurements:Record<string,{p50Ms:number;p95Ms:number;minBytes:number;maxBytes:number}>={};
+    for(const [label,path] of Object.entries({feed:'/api/posts',range:`/api/videos/${persistentVideo}`,render:`/posts/${videoPost}`})){
+      const times:number[]=[],sizes:number[]=[];
+      for(let batch=0;batch<4;batch++)await Promise.all([0,1].map(async()=>{const started=performance.now(),response=await fetch(origin+path,{headers:label==='range'?{Range:'bytes=0-1023'}:{}});assert.equal(response.status,label==='range'?206:200);sizes.push((await response.arrayBuffer()).byteLength);times.push(performance.now()-started);}));
+      times.sort((a,b)=>a-b);measurements[label]={p50Ms:Number(times[3].toFixed(2)),p95Ms:Number(times[7].toFixed(2)),minBytes:Math.min(...sizes),maxBytes:Math.max(...sizes)};
+    }
+    await writeFile('.tmp/video-http-performance.json',JSON.stringify({environment:'isolated local Next development server; warm route',samplesPerOperation:8,concurrency:2,syntheticRootPosts:(await owner.query('SELECT count(*)::int AS n FROM community.posts WHERE NOT is_reply AND deleted_at IS NULL')).rows[0].n,mediaOnMeasuredPost:2,measurements}),{mode:0o600});
+    assert.equal((await request('/api/insider',{title:'Invalid media',category:'culture',body:'Synthetic',privacyAcknowledged:true,attachments:[attachment]},videoOwner.jar,{'Idempotency-Key':randomUUID()})).status,400);
+    assert.equal((await request('/api/interviews',{...interviewFields(),attachments:[attachment]},videoOwner.jar,{'Idempotency-Key':randomUUID()})).status,400);
+  });
+  await t.test('HTTP video moderation and account deletion revoke known video, poster, caption and HEAD URLs',async()=>{
+    assert.equal((await request(`/api/posts/${videoPost}/reports`,{reason:'privacy',explanation:'Synthetic concern about video.'},videoOther.jar)).status,201);
+    assert.equal((await request(`/api/moderation/videos/${persistentVideo}`,undefined,videoOther.jar)).status,403);
+    assert.equal((await request(`/api/moderation/posts/${videoPost}/actions`,{action:'hide',version:0},imageModerator.jar)).status,200);
+    for(const ending of ['','/poster','/captions'])assert.equal((await request(`/api/videos/${persistentVideo}${ending}`)).status,404);
+    assert.equal((await fetch(`${origin}/api/videos/${persistentVideo}`,{method:'HEAD',headers:{Range:'bytes=0-1'}})).status,404);
+    assert.equal((await request(`/api/moderation/videos/${persistentVideo}`,undefined,imageModerator.jar)).status,200);
+    const review=await(await request(`/api/moderation/posts/${videoPost}`,undefined,imageModerator.jar)).json();assert.equal(review.attachments.length,2);assert.ok(!JSON.stringify(review).includes(videoOther.accountId));
+    assert.equal((await request(`/api/moderation/posts/${videoPost}/actions`,{action:'restore',version:1},imageModerator.jar)).status,200);
+    assert.equal((await accountDeletion(videoOwner.jar,videoOwner.password)).status,200);
+    for(const ending of ['','/poster','/captions'])assert.equal((await request(`/api/videos/${persistentVideo}${ending}`)).status,404);
+    assert.equal((await request(`/api/videos/${persistentVideo}/preview`,undefined,videoOwner.jar)).status,401);
+    const deleted=(await owner.query('SELECT account_id,request_id,input_hash,state FROM identity.media_uploads WHERE id=$1',[persistentVideo])).rows[0];assert.deepEqual(deleted,{account_id:null,request_id:null,input_hash:null,state:'deleted'});
+    const cleanup=JSON.parse(execFileSync(process.execPath,['--import','tsx','scripts/prune-community-retention.ts','test','--apply','--limit=100'],{env:{...process.env,NODE_ENV:'test',AUTH_BASE_URL:origin,MEDIA_STORAGE_PROVIDER:'local',MEDIA_TEST_STORAGE_DIR:mediaRelative},encoding:'utf8'}));assert.ok(cleanup.counts.erasedVideoObjects>=2);
+    assert.equal((await owner.query('SELECT count(*)::int AS n FROM identity.media_uploads WHERE id=$1',[persistentVideo])).rows[0].n,0);
   });
 });

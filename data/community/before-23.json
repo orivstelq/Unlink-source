@@ -1,0 +1,433 @@
+{
+  "profile/quietbyte": {
+    "bio": "tiny servers, paper runbooks. Trying to get everything in my home lab back online with the wifi off.",
+    "projects": "Porchlight walks you through a cold start, down to which plug goes where."
+  },
+  "profile/ablation": {
+    "bio": "Currently trying to fit one more experiment on a laptop with 8 GB of RAM.",
+    "projects": "Small Batch records seeds, data order and the run I was trying to beat."
+  },
+  "profile/elin": {
+    "bio": "I listen to rooms and try to put numbers on the echo.",
+    "projects": "Clap Map, annotated impulse recordings"
+  },
+  "profile/cass": {
+    "bio": "I notice the labels in museums before I see the art.",
+    "projects": "Small Wall, a set of readable object labels"
+  },
+  "profile/tally": {
+    "bio": "Here for tiny shops, stock puzzles and the weird combinations people buy.",
+    "projects": "Corner Count, a shelf-space simulator"
+  },
+  "profile/driftwood": {
+    "bio": "I build slow boats and log where they think they are.",
+    "projects": "Pond Loop, a drift visualizer"
+  },
+  "profile/miles": {
+    "bio": "Civil engineering student. I take an embarrassing number of photos of drains.",
+    "projects": "Downspout Walk, a block-scale water diary"
+  },
+  "profile/reedbed": {
+    "bio": "I count frogs by ear. Currently taking notation advice from drummers.",
+    "projects": "Frog Score, a listening diary for spring evenings"
+  },
+  "profile/juno": {
+    "bio": "Making a book of old street names. Always up for a chat about local archives.",
+    "projects": "Absent Addresses, a directory of changed street names"
+  },
+  "club/latent": {
+    "description": "Machine learning experiments, search and evaluation. Bring a weird prediction or a result you can't reproduce."
+  },
+  "club/aperture": {
+    "description": "Photography, printmaking and type. Describe a shot, a page or a print you’re stuck on and ask for a second opinion."
+  },
+  "club/syntax": {
+    "description": "Programming languages, code reviews and developer tools. Tiny side projects and half-working examples welcome."
+  },
+  "club/outlier": {
+    "description": "Independent research, local archives and field notes. Come compare methods with someone who studies something completely different."
+  },
+  "v2:0a150c5106bda9120f5e9f63": {
+    "title": "Audio folks, what’s next to your latency histogram?",
+    "body": "One late buffer can ruin a take. I want a list of the ten worst gaps and what else ran near them. What would you put beside the histogram?"
+  },
+  "v2:7077a339bcea2e2c80771f55": {
+    "title": "Can a thread look busy while waiting?",
+    "body": "My sampler points at a spin loop. How would you separate useful work from retries without instrumenting every call?"
+  },
+  "v2:5d97c4715693abdd739b6704": {
+    "title": "How much is my tracer slowing things down?",
+    "body": "I'd like to vary trace frequency on an otherwise identical workload. Could a second machine watching request completion give us a useful control?"
+  },
+  "v2:105f2da57e1f018ddb4e0d00": {
+    "title": "Do periodic stalls line up with what we hear?",
+    "body": "I can prepare two clips with the same number of dropped samples, clustered in one and spread through the other. How would you randomize listening order?"
+  },
+  "v2:42e250c259e40b7237e277b2": {
+    "title": "Found it",
+    "body": "The machine slept perfectly on the bench. At home the cat sits on the keyboard."
+  },
+  "v2:a2714af19776b9f853f7285f": {
+    "title": "Reading a plan with a pencil",
+    "body": "Draw a box around the smallest part of a query plan that surprises you. Write down how many times you expected it to run. Now read the loop count. A cheap lookup repeated for every outer row deserves a different conversation from a slow lookup that ran once.\n\nTry removing a join on a disposable copy. Did the row count change? If it did, keep that fact next to the timing. A faster answer to a different question has a way of slipping into a review.\n\nMy favorite last step is to describe the plan to someone who knows the data. They often know about the one unusually large customer your test forgot."
+  },
+  "v2:aca258de7b20a843dcc6618c": {
+    "title": "The run I wish I'd kept",
+    "body": "I log losses and forget the exact example order. What small thing has made your experiments easier to repeat?"
+  },
+  "v2:e692d84c3912184b306485af": {
+    "title": "How do you score two equally good recipes?",
+    "body": "If the first two results are interchangeable, should I grade a set, a rank or the first satisfactory answer?"
+  },
+  "v2:669d2ed9efffebbf0bf28db8": {
+    "title": "A two-sentence labeling guide",
+    "body": "Choose a word with two senses. Write two rules and four counterexamples. Ask another reader to classify them blind and share one disagreement."
+  },
+  "v2:3d3c9d141c48888276c71c83": {
+    "title": "Shopping list",
+    "body": "Found three spellings of zucchini in one household. One was mine."
+  },
+  "v2:eaa62cd5321bccbf4dcbf617": {
+    "title": "End of calibration",
+    "body": "Has anyone else had to exclude data from a field study because a squirrel stole part of the experiment?"
+  },
+  "v2:901bc784b279485d17650296": {
+    "title": "What counts as the end of an echo?",
+    "body": "My trace merges into a steady fan. How would you estimate a decay time when the last part is buried?"
+  },
+  "v2:585915f85918efb4e4a6b7eb": {
+    "title": "What if the player can see the next card?",
+    "body": "I can solve the version with hidden cards by hand. What information has to go into the state once a preview is allowed?"
+  },
+  "v2:df6a42b90b38c15699d87d96": {
+    "title": "Does rotating a diagram change the proof people try?",
+    "body": "I want to give each reader only one rotation. What would count as two genuinely different strategies?"
+  },
+  "v2:739719d5c68934c628163afe": {
+    "title": "Would you trade a window for a quiet room?",
+    "body": "The quietest workspace I've found is underground. My current desk is sunny and very loud."
+  },
+  "v2:c6cca24257847d389669ad18": {
+    "title": "Lost proof",
+    "body": "I unfolded the paper too soon. Now the whole argument is a slightly wrinkled square."
+  },
+  "v2:a5dbe026b99252be94124732": {
+    "title": "Testing with family",
+    "body": "My niece found a legal way to lose every turn. She says losing is faster."
+  },
+  "v2:b38eb164a41a2e31f69a347f": {
+    "title": "Ink on the back of the page",
+    "body": "The print came through enough to make an accidental second landscape. Would you bind it as a spread?"
+  },
+  "v2:fc77c7be6da57b6e23b3f25b": {
+    "title": "Do you leave a sitter alone with the contact sheet?",
+    "body": "People choose pictures I would never have shown them."
+  },
+  "v2:00bcc894ed80d9292fdd4c03": {
+    "title": "What makes a good last page?",
+    "body": "I keep moving the colophon around. Sometimes the book should just end on the photograph."
+  },
+  "v2:aef564422a40cacd4e168ab0": {
+    "title": "Reading speed in a gallery",
+    "body": "I want to compare two label layouts. How do I separate time spent reading from time spent looking back at the object?"
+  },
+  "v2:aa6095247dd93b1394a6870d": {
+    "title": "Take a portrait job with no selection rights?",
+    "body": "The fee would cover a month of studio time. The subject gets no say in the final picture either."
+  },
+  "v2:64fee696fecd25741bbb23dd": {
+    "title": "Proof copy",
+    "body": "One missing accent survived five rounds. My aunt saw it before taking her coat off."
+  },
+  "v2:872172d9165c582d21ac6f63": {
+    "title": "Listening test",
+    "body": "Read a label aloud and ran out of air halfway through. Cut seventeen words."
+  },
+  "v2:69af55a8f448af44ddab7b43": {
+    "title": "Read the wall from a chair",
+    "body": "Take one draft label to the space where it will live. Print it at final size. Tape it up and read it from a chair, then from behind a friend standing close to the object.\n\nMark where you lost the line. Try shortening the first sentence before changing the type size. An unfamiliar name, a date and a material in the opening clause can take an entire breath.\n\nRead it aloud once more. Put the detail that sends you back to the object near the end, where it can do some work."
+  },
+  "v2:6f7722f707a8db60361e2c26": {
+    "title": "I keep the warped pieces",
+    "body": "Does anyone else keep a little graveyard of warped pieces? I can usually tell where I put the supports from the way a bowl has sagged."
+  },
+  "v2:83b34af0b2d84c3b401233d9": {
+    "title": "Speaker cuts out if I squeeze the case",
+    "body": "I can draw the circuit. How do I show the next person exactly where to press to reproduce the fault?"
+  },
+  "v2:5e242974220f7133f7bb5ae8": {
+    "title": "Can I get this kit down to one screwdriver?",
+    "body": "There are three head styles and screws going into both wood and plastic. What would you check before consolidating the parts list?"
+  },
+  "v2:cb9bb1f295d8897e0d378a47": {
+    "title": "Does a clay test strip predict a cup?",
+    "body": "I plan to make strips and cups from one batch and measure each axis after drying. What geometry would make a useful third comparison?"
+  },
+  "v2:be3c9d7b73ce7427751fd867": {
+    "title": "Missing stop",
+    "body": "Searched the bench for the stop block. It was in the drawing and nowhere else."
+  },
+  "v2:be1138ee7a22c988afc37d25": {
+    "title": "Shop notebook",
+    "body": "A greasy fingerprint covered the last decimal place. I had to go back and measure."
+  },
+  "v2:7987b1f059979c5e85ec9961": {
+    "title": "Eight minutes to change trains. Six of them at a crossing.",
+    "body": "The timetable gives me eight minutes. The crossing outside the station eats six on a bad day. What belongs in the published number?"
+  },
+  "v2:c8e61969f8debcb56f82ebd6": {
+    "title": "How should a bundle appear in stock records?",
+    "body": "A box has three items and buyers can swap one. Would you track the box or its contents at checkout?"
+  },
+  "v2:78b0cbc05efeb2294f713206": {
+    "title": "How do I count demand while sold out?",
+    "body": "I know when the last item sold. How would you mark the rest of the afternoon in a forecast?"
+  },
+  "v2:785a051af5ef02c6d483ae85": {
+    "title": "Can I compare two survey versions?",
+    "body": "Halfway through collection I split one answer into two choices. Is merging them again enough for comparison?"
+  },
+  "v2:69d7e1fa687287342bef41ad": {
+    "title": "Five products, four spots",
+    "body": "Pick five things from your kitchen. There’s shelf space for four. What gets cut? Tell us one thing that would change your answer."
+  },
+  "v2:c0bf75bd78bf9572596720d5": {
+    "title": "Change",
+    "body": "Ran out of small coins before the first rush. Spent breakfast trading with the flower stall."
+  },
+  "v2:50cf202bbc77c11a12a01436": {
+    "title": "A pencil line",
+    "body": "Somebody drew a box between yes and no and ticked it very carefully."
+  },
+  "v2:b2490fa26b041da0de8bb958": {
+    "title": "The missing afternoon in a sales chart",
+    "body": "Imagine a tray of twelve buns that sells out before lunch. The afternoon row shows zero sales. A second tray sits untouched all day across the street. Those two zeros deserve different notes.\n\nRecord the time the last bun left the shelf. Draw a line through the hours when a buyer couldn't have bought one. You still don't know how many people would have asked, but you can see where the record goes quiet.\n\nOn the next comparable day, try a small extra batch and write down what had to move to make space for it."
+  },
+  "v2:48d7ee984b38f6eba5c43121": {
+    "title": "Which residuals belong on a calibration plot?",
+    "body": "A single error number hides the corners. Would you plot arrows per point or pool by distance from center?"
+  },
+  "v2:12742d610b3160a4a86072b5": {
+    "title": "How do I sync a tone with movement?",
+    "body": "The motor command comes before visible motion. Which event should start the audio timer in a simulator?"
+  },
+  "v2:a6bfb950d8f95c3a4a60e45c": {
+    "title": "Testing a corner detector on printed patterns",
+    "body": "Vary the tilt, keep the light fixed and compare repeated detections. How should I estimate a reference corner without trusting the same detector?"
+  },
+  "v2:a7fa33e25492f5d077c0ce76": {
+    "title": "Join the hardware meetings?",
+    "body": "They're at dawn in my time zone. They also decide where the speakers go."
+  },
+  "v2:372f93c7bf9123dbba3d810b": {
+    "title": "Calibration day",
+    "body": "My checkerboard appeared in the background of a group call. Three people asked to borrow it."
+  },
+  "v2:5f364e147f596d9d56eb6abf": {
+    "title": "Waterline",
+    "body": "I moved the battery a finger's width. Suddenly the camera could see the horizon again."
+  },
+  "v2:b51ff8f350c2cfefb7d14a89": {
+    "title": "A pinch is a valid unit",
+    "body": "The grammar was easy until I found “a good pinch or two”. How much ambiguity should a parser preserve?"
+  },
+  "v2:5e7e24671e607bae55b36dd3": {
+    "title": "Can an iterator report a partial failure?",
+    "body": "I'd like to show the valid rows and the errors together without holding the entire file. Which return type reads well?"
+  },
+  "v2:9d178ec701bcc28b284599f8": {
+    "title": "Should two blank files have one matching line?",
+    "body": "My diff counts the final newline as an empty record. What contract would you want as a caller?"
+  },
+  "v2:f3c5c13e0c3336cabf6d2c86": {
+    "title": "A parser with one kindness",
+    "body": "Specify a tiny format and one mistake it forgives. Give three examples, including a case where guessing would lose information."
+  },
+  "v2:78ee4d7df9e9675ac2d5b3fb": {
+    "title": "The case for keeping the original string",
+    "body": "A recipe says “a little more than half a cup”. A parser extracts a number and a unit. The shopping list looks tidy. The cook has lost an instruction.\n\nKeep the original phrase beside the parsed fields in a small test fixture. Ask which view each downstream reader needs. A calculator may be happy with an estimate. A printed recipe should preserve the author's hesitation.\n\nWhen you change the grammar, compare both views. This makes it easier to spot the release that quietly turned “about” into a promise."
+  },
+  "v2:fcd579a292fbadec64e60b13": {
+    "title": "Where do you measure a queue?",
+    "body": "A line moves around a corner and blocks the crossing for short periods. Would you record its length or clear width over time?"
+  },
+  "v2:f5ccc7c8c1a0e2fd3bbd9820": {
+    "title": "How do I get a child’s eye view of a model staircase?",
+    "body": "I'd like to check what a child sees when climbing a stair. How do you set up a repeatable viewpoint?"
+  },
+  "v2:32160dd56a793ef896756e28": {
+    "title": "Do benches change route choice?",
+    "body": "Map two comparable walks before and after temporary seating. What might distinguish an extra rest stop from an entirely new trip?"
+  },
+  "v2:235dc705a0714f22f0adc415": {
+    "title": "Accept a walk audit with a fixed route?",
+    "body": "The organizer chose a flat route that skips the awkward crossing everyone talks about."
+  },
+  "v2:f36ec5fcde6fd8963751fe73": {
+    "title": "Field kit",
+    "body": "Lost a pencil to a drain. Added a wrist loop to the next one."
+  },
+  "v2:efdb3df9764a985fff027550": {
+    "title": "Getting in was easy. How do you get home?",
+    "body": "Start at the entrance to a public building. Trace a route to the nearest stop. Write the opening time of each gate you pass and mark any turn where the next sign is hidden.\n\nCome back at the hour the last class ends. A passage through a lobby might be locked. A stall might have packed away, leaving more space beside the crossing. Note which changes help and which break the route.\n\nPut the two drawings side by side. The places where the lines separate make a useful agenda for a walk with the people who manage the site."
+  },
+  "v2:2606a2e3a3bc6caf59824c5c": {
+    "title": "How would you mark overlapping calls in plain text?",
+    "body": "I need to preserve relative onset and rough duration. A single row of syllables falls apart fast."
+  },
+  "v2:d893c3aa42ad623bfbeaa102": {
+    "title": "What belongs in a pronunciation key?",
+    "body": "I want local readers to recognize a word without having to learn a transcription alphabet first."
+  },
+  "v2:44b2d0e2e86b21419503e801": {
+    "title": "How do I show that I skipped a section on purpose?",
+    "body": "A skipped section looks like an error to the next reader. Which layout makes a deliberate skip clear without collecting extra details?"
+  },
+  "v2:0da455474313a9a28ffe98ac": {
+    "title": "A map of weather words",
+    "body": "Collect descriptions of the same afternoon from several streets. What information about wind direction would help interpret different names without publishing addresses?"
+  },
+  "v2:1f0625dd65c369364d200b43": {
+    "title": "Give the notebooks to an archive?",
+    "body": "I want people to read them. Some contributors agreed only to a small printed edition."
+  },
+  "v2:b903df5012ee36eeb25dc69a": {
+    "title": "Two towns",
+    "body": "A folded map had hidden an entire street in the crease. Unfolding it solved a week of confusion."
+  },
+  "v2:68b3a24d8ad556dc72e702eb": {
+    "title": "Elapsed ticks across one wrap",
+    "body": "Unsigned subtraction for intervals shorter than a full counter period.\n\n```C\n#include <stdint.h>\nuint32_t elapsed(uint32_t now, uint32_t start) {\n    return (uint32_t)(now - start);\n}\n```"
+  },
+  "v2:645dfbefc5b21a73f97361a2": {
+    "title": "Count callbacks over budget",
+    "body": "A callback exactly on the boundary is on time.\n\n```Rust\nfn late(times: &[u64], budget: u64) -> usize {\n    times.iter().filter(\n```"
+  },
+  "v2:3e2443a41c6b8cbabdf69c94": {
+    "title": "How many pairs give a tie?",
+    "body": "Count ordered pairs, including repeated face values.\n\n```JavaScript\nfunction ties(faces) {\n  const counts = new Map();\n  for (const f of faces) counts.set(f, (counts.get(f) ?? 0) + 1);\n  return [...counts.values()].reduce((n, c) => n + c*c, 0);\n}\n```"
+  },
+  "v2:313ddfee9783a7fe2226b7c5": {
+    "title": "A contact sheet in rows",
+    "body": "Keep a short final row instead of losing the last frames.\n\n```Swift\nfunc rows(_ frames: [Int], width: Int) -> [[Int]] {\n    guard width > 0 else { return [] }\n    return stride(from: 0, to: frames.count, by: width).map { i in\n        Array(frames[i...].prefix(width))\n    }\n}\n```"
+  },
+  "v2:bb0fc403886905f4717974ee": {
+    "title": "Smallest possible clearance",
+    "body": "If this comes out negative, the biggest pin won’t fit the smallest hole.\n\n```C++\nconstexpr double gap(double holeMin, double pinMax) {\n    return holeMin - pinMax;\n}\nstatic_assert(gap(9.9, 10.1) < 0);\n```"
+  },
+  "v2:390fdd92de089dedb9a0f2ed": {
+    "title": "Approximate a short move",
+    "body": "A short step at the halfway heading. Both angles are in radians. I’d split a tight bend into smaller moves.\n\n```C++\n#include <cmath>\n#include <utility>\nstd::pair<double,double> step(double d, double heading, double turn) {\n    double mid = heading + turn / 2;\n    return {d * std::cos(mid), d * std::sin(mid)};\n}\n```"
+  },
+  "v2:d251a10dc387f8ff4120ad00": {
+    "title": "Smooth a sensor reading",
+    "body": "Use a weight between zero and one for finite readings.\n\n```C\ndouble smooth(double previous, double sample, double weight) {\n    return previous + weight * (sample - previous);\n}\n```"
+  },
+  "v2:0b2389487ba104dde7f99b12": {
+    "title": "Index of the first mismatch",
+    "body": "A shorter prefix differs just after its final element. Equal arrays yield -1.\n\n```Java\nclass Diff {\n    static int first(int[] a, int[] b) {\n        int n = Math.min(a.length, b.length);\n        for (int i = 0; i < n; i++) if (a[i] != b[i]) return i;\n        return a.length == b.length ? -1 : n;\n    }\n}\n```"
+  },
+  "v2:ed128de7401d6362826a9d38": {
+    "title": "Count route interruptions",
+    "body": "Count a continuous stretch of broken pavement once.\n\n```JavaScript\nfunction interruptions(blocked) {\n  return blocked.filter((b, i) => b && !blocked[i-1]).length;\n}\n```"
+  },
+  "v2:32ab61ec8977d8b5e223ca2f/0": {
+    "body": "Record the expected presentation time too. Without it, a gap and a changed buffer size can look identical."
+  },
+  "v2:e692d84c3912184b306485af/0": {
+    "body": "Ask what the cook does next. If they need three options, the first hit tells you very little."
+  },
+  "v2:c4816ddbd701ab94f3ca49c9/0": {
+    "body": "Hold out a construction as well as longer strings. A length split alone could reward counting."
+  },
+  "v2:b99562a55d1a6ab033382a28/0": {
+    "body": "Make them predict how many more throws it’ll take to get another one. Someone always says a six is overdue."
+  },
+  "v2:5ff9d93ae11979d1fd768e82/0": {
+    "body": "I'd test the installed fit in a simple gauge and keep the edge for machining. One drawing can show both checks."
+  },
+  "v2:3c914c59a69b4c47e26e4579/0": {
+    "body": "Ask every tenth person after they’ve paid, including the ones who skip the receipt. Keep a count of the people who walk straight past you."
+  },
+  "v2:c8e61969f8debcb56f82ebd6/0": {
+    "body": "Keep the sale as one line with component movements underneath. A return can then point to the actual item."
+  },
+  "v2:67c176521841907335845756/0": {
+    "body": "Record camera height above the water as well. Moving a battery changes the trim."
+  },
+  "v2:dcff84cb625b5e2aeb89c76e/0": {
+    "body": "Iterator. Let that one caller collect the lot. Everyone else can stop after the first mismatch."
+  },
+  "v2:3ade6a1ed48313b5dff425a6/0": {
+    "body": "Spot levels along the actual flow path, with a note on when and how they were taken."
+  },
+  "v2:c838ac55efa608b71f0e632a/0": {
+    "body": "I'd borrow a trick from drum notation. Give each frog a row on the same grid and leave the rests in. Are the calls drifting apart or does one interrupt the other?"
+  },
+  "v2:1201d9ee29fa65684db20b13": {
+    "question": "Someone introduces themselves and you have about five seconds before the name's gone. What works?"
+  },
+  "v2:48ecd8edd4fc79ba05b7cd08": {
+    "question": "How do you prefer to get design feedback?"
+  },
+  "v2:dfc1a3a24729087971121d19": {
+    "question": "Would you share a failed experiment publicly?"
+  },
+  "v2:8633194a830119f41ae7d17f": {
+    "question": "Which shift would you try for a week?"
+  },
+  "v2:6bc12faa9d59a190b5ad19ad": {
+    "question": "Do you work with sound in the background?"
+  },
+  "v2:50058bd8c713154824d5eebe": {
+    "question": "The deadline moved back a week. Where’s that week going?"
+  },
+  "v2:4d79d1df219c4696387e0d3f": {
+    "question": "Which estimate do you get wrong most often?"
+  },
+  "v2:737d8acae74941e91ea3a194": {
+    "question": "Same desk every day?"
+  },
+  "v2:61be1ac246bf9ec880921739": {
+    "question": "You're visiting a city with one afternoon to spare. Which view do you want?"
+  },
+  "v2:d70bd690d3f89bb305ad1e12": {
+    "question": "How do you share progress on unfinished work?"
+  },
+  "v2:d16d4895b70c85d762ea0d96": {
+    "question": "You're handing someone a puzzle for a long train ride. What kind?"
+  },
+  "v2:e2d06ed6f57e0408299857b6": {
+    "question": "Which job would you shadow for a day?"
+  },
+  "v2:3564b2a144b62f061e4bff1b": {
+    "question": "How long should a lightning talk last?"
+  },
+  "v2:1978303c88d4a63febb15a9d": {
+    "question": "Would you let a colleague observe your normal workday?"
+  },
+  "v2:192b324f01ba6b91da77038c": {
+    "question": "Who actually reads the release notes?"
+  },
+  "v2:d0bc01fbaeb5c5875ba6a4e5": {
+    "question": "When you get back from a site visit, what's filling your camera roll?"
+  },
+  "v2:d0c32ae9810921db5769ca42": {
+    "question": "You're splitting rent on a studio. What's the dealbreaker?"
+  },
+  "v2:84f8711266dda8b33068e560": {
+    "question": "Who usually catches your mistakes before you ship?"
+  },
+  "v2:1abd4bf5794ff38b807b1e29": {
+    "question": "Why are you keeping that one piece of paper from years ago?"
+  },
+  "v2:c112d3bff0944778e228103f": {
+    "question": "Do you think in words while solving a spatial problem?"
+  },
+  "v2:56bfb1b3f7aacf3d7d0f1633": {
+    "question": "Your club has a month free. Who gets to pick the project?"
+  },
+  "v2:26097644aa7440ab8a1e4045": {
+    "question": "The project’s over. What survives the folder cleanup?"
+  }
+}

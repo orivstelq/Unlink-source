@@ -53,7 +53,12 @@
 .replyFooter small { color:var(--secondary); font-size:var(--type-meta); }
 .replies { list-style:none; margin:16px 0 0; padding:0; }
 .replies>li { border-bottom:1px solid var(--line); padding:20px 0 20px 12px; }
-.replies article { min-width:0; }
+.replies article {min-width:0;scroll-margin-block:90px;overflow-wrap:anywhere}
+.replyForm textarea{font-size:max(16px,1rem);scroll-margin-block:90px}
+.replyFooter>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.replies>li:not(:has(.parent)){padding-inline-start:0}
+.previewReply:hover{text-decoration:underline}
+.previewReply{line-height:1.5;min-height:44px}
 .thread .parent { color:var(--secondary); font-size:var(--type-meta); line-height:var(--leading-body); margin:4px 0 8px; }
 .parent a { display:inline-flex; min-height:28px; align-items:center; }
 .mediaGroup { display:grid; gap:16px; margin:16px 0; }
@@ -92,3 +97,76 @@
 .composer[open]>summary svg:last-child { transform:rotate(180deg); }
 .actions>a,.flatButton { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding-inline:8px; border-radius:var(--radius-control); }
 .actions>a:hover { background:var(--hover); text-decoration:none; }
+.byline,.byline a{display:flex;align-items:center;gap:8px}
+.byline{flex-wrap:wrap;gap:4px 12px;margin-bottom:10px;font-size:var(--type-meta);color:var(--muted)}
+.byline strong{font-size:var(--type-nav);font-weight:550;color:var(--text)}
+.byline small{font-size:12px}
+.byline a:hover{text-decoration:underline;text-underline-offset:4px}
+.byline time{margin-inline-start:auto}
+.feedList>li{padding:24px 0 12px;min-width:0}
+.feedList>li:last-child{border-bottom:0}
+.card .title,.feedList .card .title{font-size:var(--type-post);font-weight:550;max-width:66ch;letter-spacing:-.025em;margin:0 0 6px;line-height:1.37}
+.card .detailTitle{font-size:var(--type-page);margin:16px 0}
+.card .actions{gap:0 6px;margin:4px 0 0;color:var(--muted)}
+.card .actions>a:first-child{margin-inline-start:-8px}
+.actions .status{order:10}
+.actions .inlineControls{gap:0 4px}
+.composer{margin:0;padding-block:8px;border-color:var(--line)}
+.composer>summary{min-height:42px;background:none;color:var(--secondary);padding-inline:4px;font-weight:500}
+.composer[open] form{padding-block:0 16px}
+.composer .privacy{font-size:var(--type-nav)}
+.composer textarea[name=body]{min-height:180px;line-height:1.6}
+@media(max-width:760px){
+ .feedList>li{padding:17px 0 8px}
+ .byline{font-size:12px;gap:3px 9px;margin-bottom:9px}
+ .byline a{gap:5px}.byline strong{font-size:13px}.byline small{font-size:11px}
+ .byline a>svg[width="32"]{width:27px;height:27px}
+ .actions .inlineControls,.card .actions{gap:0 2px}
+ .card .actions>a,.card .actions button,.actions .flatButton{padding-inline:6px;min-width:44px;min-height:44px;font-size:13px}
+ .composer{padding-block:3px}.composer>summary{min-height:44px}
+}
+.replyLink{display:inline-flex;align-items:center;gap:7px;min-height:40px}
+.card>small{display:block;margin-bottom:7px;font-size:var(--type-meta);color:var(--secondary)}
+.replies .metadata button{margin-inline-start:auto}
+.replies .replyForm{margin-block:12px 20px}
+.replies article:target,.replies article:focus{outline:1px solid var(--control);outline-offset:4px}
+.replies li[style]:has(.parent){border-inline-start:1px solid var(--line);padding-inline-start:12px}
+@media(max-width:540px){.replies li[style]:has(.parent){padding-inline-start:8px;}}
+@media(max-width:580px){
+ .card .actionLabel{display:none}
+ .card .actions button[aria-pressed]{display:inline-flex;align-items:center;justify-content:center}
+ .card .actions button[aria-pressed=true] svg{stroke-width:2.5}
+ .card .actions button[aria-label="Unsave post"] svg{fill:currentColor}
+ .card .actions{row-gap:2px}
+}
+.inlineControls>a {display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:var(--radius-control)}
+.inlineControls>a:hover {background:var(--hover)}
+
+.actions button[aria-pressed=true] svg{stroke-width:2.6}
+.actions button[aria-pressed=true] svg:not(:has(circle)){fill:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ .actions :is(button,a):active svg{transform:scale(.9)}
+ .actions button svg{transition:transform 150ms,stroke-width 150ms}
+}
+.byline time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .body{max-width:74ch}
+
+.previewReply{display:block;color:var(--secondary);font-size:var(--type-nav);padding:0 12px 14px;overflow-wrap:anywhere}
+.draft {display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:var(--type-meta)}
+.draft small, .replyForm .context {color:var(--secondary); overflow-wrap:anywhere; font-size:var(--type-meta)}
+.draft small:empty {display:none}
+@media(pointer:coarse){.draft button{min-height:44px}}
+.replies .metadata { align-items:center }
+@media(pointer:coarse){.thread :is(.replyLink,.parent a){min-height:44px}}
+.feedList > .interlude:empty { display:none }
+
+.recommendation {position:relative}
+.recommendation article > :first-child {padding-inline-end:40px}
+.less,.dismissed button {color:var(--secondary);background:transparent;border:0;min-height:44px;min-width:44px;cursor:pointer}
+.less {position:absolute;inset-inline-end:0;top:16px;display:grid;place-items:center}
+@media(max-width:760px){.less{top:9px}}
+.less:hover,.less:focus-visible {color:var(--text);outline:1px solid currentColor}
+.dismissed {display:flex;align-items:center;justify-content:space-between;padding-block:8px;font-size:.9rem}
+.dismissed button {text-decoration:underline}
+.replies article:target {outline:1px solid var(--secondary);outline-offset:2px}
+.replyForm textarea {scroll-margin-block:90px 140px;font-size:max(16px,1rem)}

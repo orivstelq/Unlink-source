@@ -9,5 +9,5 @@ export function resolveTheme(preference: ThemePreference, darkSystem: boolean) {
   return preference === "system" ? (darkSystem ? "dark" : "light") : preference;
 }
 
-// Constant, input-free head script: runs during parsing, before React or body paint.
+// Constant, input-free bootstrap runs while the server markup is parsed, before visible content.
 export const THEME_BOOTSTRAP = `(function(){var p="system";try{var s=localStorage.getItem("${THEME_STORAGE_KEY}");if(s==="light"||s==="dark"||s==="system")p=s}catch(e){}var r=document.documentElement;r.dataset.themePreference=p;r.dataset.theme=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p})()`;

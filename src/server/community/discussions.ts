@@ -100,7 +100,8 @@ export async function discoverDiscussions(view: DiscoveryView, memberHeaders?: H
   if (!rows.length) return [];
   // Re-read canonical content and visibility, then preserve PostgreSQL's ordering.
   const posts = await listPublicPosts({ ids: rows.map(row => row.id), limit: rows.length }, target);
-  const postsById = new Map(posts.map(post => [post.id, post]));
+  const pct=view==="ranked"?(await (await getContentDatabase(target)).$queryRaw<{n:number}[]>`SELECT community.prominence() n`)[0].n:100;
+  const postsById = new Map(posts.filter(p=>!p.example||parseInt(p.id.slice(0,6),16)%100<pct).map(post => [post.id, post]));
   return rows.flatMap(row => {
     const post = postsById.get(row.id);
     return post ? [{ ...post, loopState: row.state, loopUpdatedAt: row.updated_at?.toISOString() ?? null }] : [];

@@ -9,6 +9,7 @@ datasource db {
 }
 
 model Account {
+  admission admissions?
   revealVisits WeeklyRevealVisit[]
   discussionFollows DiscussionFollow[]
   pulseVotes PulseVote[]
@@ -33,6 +34,7 @@ model Account {
   authSubject  String?               @map("auth_subject") @db.VarChar(255)
   email        String?               @unique @db.VarChar(254)
   emailVerified Boolean              @default(false) @map("email_verified")
+  admissionDigest String? @map("admission_digest")
   name         String                @default("Unlinked member") @db.VarChar(80)
   image        String?
   createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -134,6 +136,34 @@ model AccountProfile {
 }
 
 model Profile {
+  blind_requests blind_requests[]
+  blind_notes blind_notes[]
+  credit_balance credit_balance?
+  credit_events credit_events[]
+  assessments assessments[]
+  pins pins[]
+  projects projects[]
+  briefs briefs[]
+  entries entries[]
+  reviews reviews[]
+  decisions club_decisions[]
+  example Boolean @default(false)
+  archived Boolean @default(false)
+  portfolio Json @default("{}")
+  affiliation String?
+  clubs clubs? @relation(fields: [affiliation], references: [slug], onDelete: NoAction, onUpdate: NoAction)
+  ballots ballots[]
+  club_links club_links[]
+  club_people club_people[]
+  club_reports club_reports[]
+  credit_adjustments credit_adjustments[]
+  member_insights member_insights?
+  member_links_member_links_otherToprofiles member_links[] @relation("member_links_otherToprofiles")
+  member_links_member_links_personToprofiles member_links[] @relation("member_links_personToprofiles")
+  originals originals[]
+  referrals_referrals_personToprofiles referrals[] @relation("referrals_personToprofiles")
+  referrals_referrals_recipientToprofiles referrals? @relation("referrals_recipientToprofiles")
+  relays relays[]
   displayName String? @map("display_name") @db.VarChar(80)
   bio String? @db.VarChar(500)
   version Int @default(0)
@@ -151,6 +181,7 @@ model Profile {
 }
 
 model Room {
+  relays relays[]
   rules String? @db.VarChar(2000)
   activation RoomProposal?
   isShared    Boolean @default(false) @map("is_shared")
@@ -251,8 +282,29 @@ model Company {
 }
 
 model Post {
+  feature club_features?
+  assessment assessments?
+  reviewRequest review_requests?
+  pin pins?
+  brief briefs?
+  entry entries?
+  review reviews? @relation("feedback")
+  reviews reviews[] @relation("reviewedPost")
   revealItems WeeklyRevealItem[]
   openLoop OpenLoop?
+  catalog_key String? @unique
+  listed Boolean @default(true)
+  club_slug String?
+  format String?
+  deadline DateTime? @db.Timestamptz(3)
+  reviewed Boolean @default(false)
+  clubs clubs? @relation(fields: [club_slug], references: [slug], onDelete: NoAction, onUpdate: NoAction)
+  ballots ballots[]
+  relays_relays_comment_idToposts relays[] @relation("relays_comment_idToposts")
+  relays_relays_postToposts relays[] @relation("relays_postToposts")
+  snippet_versions snippet_versions[]
+  @@index([club_slug, createdAt(sort: Desc), id(sort: Desc)], map: "posts_club_page")
+  @@index([format, createdAt(sort: Desc), id(sort: Desc)], map: "posts_format_page")
   discussionFollows DiscussionFollow[]
   story Story?
  structured StructuredPost?
@@ -347,6 +399,7 @@ model Story {
 }
 
 model PulsePoll {
+  catalog_key String? @unique
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   day DateTime @unique @db.Date
   question String @db.VarChar(160)
@@ -585,6 +638,7 @@ model ItemLike {
   @@schema("identity")
 }
 model SavedPost {
+  finished Boolean @default(false)
  itemToken String @default(dbgenerated("gen_random_uuid()")) @map("item_token") @db.Uuid
  shelfId String? @map("shelf_id") @db.Uuid
  note String @default("")
@@ -1107,5 +1161,363 @@ model ShelfRequest {
  @@id([accountId,requestId])
  @@index([expiresAt],map:"shelf_requests_expiry_idx")
  @@map("shelf_requests")
+ @@schema("identity")
+}
+
+model club_features {
+  club String @id
+  post String @unique @db.Uuid
+  group clubs @relation(fields:[club],references:[slug],onDelete:Cascade,onUpdate:NoAction)
+  contribution Post @relation(fields:[post],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@schema("identity")
+}
+
+model clubs {
+  feature club_features?
+  entries entries[]
+  decisions club_decisions[]
+  slug         String         @id
+  name         String         @unique
+  interests    String
+  description  String
+  admission    String         @default("open")
+  capacity     Int            @default(8)
+  created_at   DateTime       @default(now()) @db.Timestamptz(3)
+  founding     Boolean        @default(false)
+  suspended    Boolean        @default(false)
+  retired      Boolean        @default(false)
+  posts        Post[]
+  profiles     Profile[]
+  club_links   club_links[]
+  club_people  club_people[]
+  club_reports club_reports[]
+  relays       relays[]
+
+  @@schema("community")
+}
+
+model ballots {
+  person   String  @db.Uuid
+  post     String  @db.Uuid
+  choice   Int
+  profiles Profile @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  posts    Post    @relation(fields: [post], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([person, post])
+  @@schema("identity")
+}
+
+model club_links {
+  person   String  @db.Uuid
+  club     String
+  clubs    clubs   @relation(fields: [club], references: [slug], onDelete: Cascade, onUpdate: NoAction)
+  profiles Profile @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([person, club])
+  @@schema("identity")
+}
+
+model club_people {
+  club     String
+  person   String   @db.Uuid
+  role     String
+  joined   DateTime @default(now()) @db.Timestamptz(3)
+  clubs    clubs    @relation(fields: [club], references: [slug], onDelete: Cascade, onUpdate: NoAction)
+  profiles Profile  @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([club, person])
+
+  @@schema("identity")
+}
+
+model club_reports {
+  person     String   @db.Uuid
+  club       String
+  reason     String
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  clubs      clubs    @relation(fields: [club], references: [slug], onDelete: Cascade, onUpdate: NoAction)
+  profiles   Profile  @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([person, club])
+  @@schema("identity")
+}
+
+model community_settings {
+  singleton       Boolean @id @default(true)
+  daily_posts     Int     @default(4)
+  club_limit      Int     @default(8)
+  starter_percent Int     @default(100)
+  weights         Int[]   @default([30, 20, 15, 20, 10, 5])
+
+  @@schema("identity")
+}
+
+model credit_adjustments {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  person     String   @db.Uuid
+  amount     Int
+  reason     String
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  profiles   Profile  @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("identity")
+}
+
+model member_insights {
+  person   String  @id @db.Uuid
+  visits   Json    @default("{}")
+  profiles Profile @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("identity")
+}
+
+model member_links {
+  person                                 String  @db.Uuid
+  other                                  String  @db.Uuid
+  blocked                                Boolean @default(false)
+  profiles_member_links_otherToprofiles  Profile @relation("member_links_otherToprofiles", fields: [other], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles_member_links_personToprofiles Profile @relation("member_links_personToprofiles", fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([person, other])
+  @@index([other], map: "member_links_in")
+  @@schema("identity")
+}
+
+model originals {
+  person   String   @db.Uuid
+  request  String   @db.Uuid
+  posted   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  profiles Profile  @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([person, request])
+  @@index([person, posted], map: "originals_by_time")
+  @@schema("identity")
+}
+
+model referrals {
+  admission admissions?
+  id                                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  person                                 String   @db.Uuid
+  status                                 String   @default("requested")
+  recipient                              String?  @unique @db.Uuid
+  created_at                             DateTime @default(now()) @db.Timestamptz(3)
+  profiles_referrals_personToprofiles    Profile  @relation("referrals_personToprofiles", fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles_referrals_recipientToprofiles Profile? @relation("referrals_recipientToprofiles", fields: [recipient], references: [id], onUpdate: NoAction)
+
+  @@schema("identity")
+}
+
+model relays {
+  person                         String   @db.Uuid
+  post                           String   @db.Uuid
+  club                           String?
+  room                           String?
+  comment_id                     String?  @db.Uuid
+  created_at                     DateTime @default(now()) @db.Timestamptz(3)
+  clubs                          clubs?   @relation(fields: [club], references: [slug], onDelete: Cascade, onUpdate: NoAction)
+  posts_relays_comment_idToposts Post?    @relation("relays_comment_idToposts", fields: [comment_id], references: [id], onUpdate: NoAction)
+  profiles                       Profile  @relation(fields: [person], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  posts_relays_postToposts       Post     @relation("relays_postToposts", fields: [post], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  rooms                          Room?    @relation(fields: [room], references: [slug], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([person, post])
+  @@index([post], map: "relays_by_post")
+  @@schema("identity")
+}
+
+model snippet_versions {
+  post       String   @db.Uuid
+  revision   Int
+  body       String
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  posts      Post     @relation(fields: [post], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([post, revision])
+  @@schema("identity")
+}
+
+
+model club_decisions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  club String
+  actor String? @db.Uuid
+  decision String
+  reason String
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  profile Profile? @relation(fields:[actor],references:[id],onDelete:SetNull,onUpdate:NoAction)
+  clubs clubs @relation(fields:[club],references:[slug],onDelete:Cascade,onUpdate:NoAction)
+  @@schema("identity")
+}
+model starter_withdrawals {
+  kind String
+  entry String
+  @@id([kind,entry])
+  @@schema("identity")
+}
+
+model pins {
+  person String @db.Uuid
+  post String @unique @db.Uuid
+  slot Int
+  profile Profile @relation(fields:[person],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  item Post @relation(fields:[post],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@id([person,slot])
+  @@schema("identity")
+}
+model projects {
+  person String @db.Uuid
+  slot Int
+  details Json
+  profile Profile @relation(fields:[person],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@id([person,slot])
+  @@schema("identity")
+}
+model briefs {
+  version Int @default(0)
+  history brief_history[]
+  id String @id @db.Uuid
+  author String @db.Uuid
+  post String? @unique @db.Uuid
+  kind String
+  title String
+  description String
+  objective String @default("")
+  requirements String @default("")
+  clubs String[] @default([])
+  starts DateTime @db.Timestamptz(3)
+  deadline DateTime @db.Timestamptz(3)
+  homepage Boolean @default(false)
+  outcome String?
+  completed DateTime? @db.Timestamptz(3)
+  archived Boolean @default(false)
+  withdrawn Boolean @default(false)
+  profile Profile @relation(fields:[author],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  item Post? @relation(fields:[post],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  entries entries[]
+  @@index([starts(sort:Desc)],map:"brief_dates")
+  @@schema("identity")
+}
+model entries {
+  assessments assessments[]
+  brief String @db.Uuid
+  person String @db.Uuid
+  club String
+  reply String @unique @db.Uuid
+  event briefs @relation(fields:[brief],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  profile Profile @relation(fields:[person],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  team clubs @relation(fields:[club],references:[slug],onDelete:Cascade,onUpdate:NoAction)
+  item Post @relation(fields:[reply],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@id([brief,person])
+  @@schema("identity")
+}
+model reviews {
+  reply String @id @db.Uuid
+  subject String @db.Uuid
+  reviewer String @db.Uuid
+  revision Int
+  lines String
+  resolved Boolean @default(false)
+  profile Profile @relation(fields:[reviewer],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  feedback Post @relation("feedback",fields:[reply],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  item Post @relation("reviewedPost",fields:[subject],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@unique([subject,reviewer,revision])
+  @@schema("identity")
+}
+model admissions {
+  digest String @id
+  referral String? @unique @db.Uuid
+  address_hash String? @unique
+  enrolled String? @unique @db.Uuid
+  expires DateTime @db.Timestamptz(3)
+  revoked Boolean @default(false)
+  redeemed DateTime? @db.Timestamptz(3)
+  request referrals? @relation(fields:[referral],references:[id],onDelete:SetNull,onUpdate:NoAction)
+  account Account? @relation(fields:[enrolled],references:[id],onDelete:SetNull,onUpdate:NoAction)
+  @@schema("identity")
+}
+
+model assessments {
+  entry String @db.Uuid
+  reviewer String @db.Uuid
+  reply String @unique @db.Uuid
+  submission entries @relation(fields:[entry],references:[reply],onDelete:Cascade,onUpdate:NoAction)
+  profile Profile @relation(fields:[reviewer],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  item Post @relation(fields:[reply],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@id([entry,reviewer])
+  @@schema("identity")
+}
+model review_requests {
+  post String @id @db.Uuid
+  revision Int
+  prompt String
+  item Post @relation(fields:[post],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@schema("identity")
+}
+
+model library_edits {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ entry String
+ record String
+ changed_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+ restoring Boolean
+ digest String
+ @@index([entry,changed_at(sort: Desc)],map:"library_history")
+ @@schema("identity")
+}
+model brief_history {
+ brief String @db.Uuid
+ version Int
+ action String
+ changed_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+ event briefs @relation(fields:[brief],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ @@id([brief,version])
+ @@schema("identity")
+}
+model blind_requests {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ request String @unique @db.Uuid
+ author String @db.Uuid
+ title String
+ body String
+ created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+ profile Profile @relation(fields:[author],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ notes blind_notes[]
+ @@index([created_at(sort: Desc)],map:"blind_recent")
+ @@schema("identity")
+}
+model blind_notes {
+ subject String @db.Uuid
+ reviewer String @db.Uuid
+ body String
+ profile Profile @relation(fields:[reviewer],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ submission blind_requests @relation(fields:[subject],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ @@id([subject,reviewer])
+ @@schema("identity")
+}
+model credit_balance {
+ person String @id @db.Uuid
+ amount Int
+ last_event String? @db.Uuid
+ profile Profile @relation(fields:[person],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ @@schema("identity")
+}
+model credit_events {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ person String @db.Uuid
+ action String
+ source String
+ amount Int
+ balance Int
+ changed_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+ previous String? @db.Uuid
+ reverses String? @db.Uuid
+ profile Profile @relation(fields:[person],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ @@index([person,changed_at(sort: Desc)],map:"credit_history")
+ @@schema("identity")
+}
+model credit_pending {
+ tx BigInt @id
+ action String
+ source String
  @@schema("identity")
 }

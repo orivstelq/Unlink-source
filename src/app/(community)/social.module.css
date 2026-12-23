@@ -1,0 +1,309 @@
+.rail,
+.rail > div,
+.rail a,
+.tabLine,
+.tabs,
+.tabs a,
+.filter,
+.fresh,
+.choices,
+.choices a,
+.sheet header,
+.share,
+.editorTools,
+.editorTools button {
+  display: flex;
+  align-items: center;
+}
+.rail {
+  position: relative;
+  margin-inline: -4px;
+}
+.rail > div {
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  gap: 14px;
+  padding: 5px 0;
+  width: 100%;
+}
+.rail > div::-webkit-scrollbar {
+  display: none;
+}
+.rail a {
+  min-height: 44px;
+  gap: 8px;
+  color: var(--secondary);
+  font-size: var(--type-nav);
+  white-space: nowrap;
+  font-weight: 500;
+  scroll-snap-align: start;
+  padding: 0 6px;
+  border-radius: 7px;
+}
+.rail a:hover,
+.rail a[aria-current],
+.filter:hover,
+.choices a:hover,
+.share:hover,
+.editorTools button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.rail svg {
+  color: var(--text);
+}
+.rail button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--canvas);
+  box-shadow: 0 0 0 5px var(--canvas);
+}
+.rail button:last-child {
+  right: 0;
+}
+.rail button:first-child {
+  left: 0;
+}
+.rail a:focus-visible {
+  outline-offset: -2px;
+}
+.tabLine {
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0;
+}
+.tabs {
+  gap: 22px;
+  min-width: 0;
+}
+.tabs a {
+  min-height: 48px;
+  position: relative;
+  color: var(--muted);
+  font-size: var(--type-nav);
+  font-weight: 500;
+}
+.tabs a:hover,
+.tabs a[aria-current] {
+  color: var(--text);
+}
+.tabs a[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: currentColor;
+}
+.filter,
+.fresh,
+.sheet header button,
+.share,
+.editorTools button {
+  justify-content: center;
+  background: transparent;
+  min-height: 40px;
+  min-width: 40px;
+  gap: 7px;
+  border: 0;
+  border-radius: 6px;
+  font-size: var(--type-nav);
+  color: var(--secondary);
+}
+.fresh {
+  background: var(--primary);
+  color: var(--on-primary);
+  margin: 12px auto 0;
+  padding: 6px 14px;
+}
+.sheet {
+  color: var(--text);
+  padding: 0;
+  width: min(480px, 95vw);
+  max-height: 85dvh;
+  background: var(--elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elevation);
+}
+.sheet::backdrop {
+  background: var(--overlay);
+}
+.sheet section {
+  padding: 12px 20px 20px;
+}
+.sheet header {
+  justify-content: space-between;
+}
+.sheet header button {
+  display: grid;
+  place-items: center;
+}
+.choices {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 0;
+}
+.choices a,
+.refine a {
+  font-size: var(--type-nav);
+  min-height: 38px;
+  color: var(--secondary);
+  border-radius: 5px;
+  padding-inline: 4px;
+}
+.refine {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+.refine label {
+  font-size: var(--type-meta);
+  min-width: 0;
+}
+.refine select,
+.refine button {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  min-height: 44px;
+  border-radius: 7px;
+  padding-inline: 10px;
+  margin-top: 4px;
+}
+.refine button {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.refine a {
+  align-self: center;
+  align-content: center;
+}
+.sectionTitle {
+  font-size: var(--type-page);
+  margin-top: 24px;
+}
+.editorTools {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: var(--type-nav);
+}
+.editorTools button {
+  border: 1px solid var(--line);
+  padding-inline: 10px;
+}
+@media (max-width: 760px) {
+  .rail > div {
+    gap: 6px;
+    padding: 0;
+  }
+  .rail a {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .rail button {
+    display: none;
+  }
+  .tabLine {
+    gap: 3px;
+  }
+  .tabs {
+    gap: clamp(10px, 4vw, 18px);
+  }
+  .tabs a {
+    font-size: clamp(12px, 3.55vw, 14px);
+    min-height: 44px;
+  }
+  .filter span {
+    display: none;
+  }
+  .filter,
+  .share,
+  .choices a,
+  .editorTools button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 15px 15px 0 0;
+    padding-bottom: var(--safe);
+  }
+}
+.share {
+  margin-inline-start: auto;
+}
+.share + small:empty {
+  display: none;
+}
+.excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: var(--leading-reading);
+  font-size: var(--type-reading);
+  max-width: var(--measure);
+}
+.more {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tabs a[aria-current] {
+  background: var(--canvas);
+  text-decoration: none;
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .filter,
+  .share,
+  .editorTools button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+.mobilePeople {display:none}
+@media(max-width:1199px) {
+.mobilePeople {display:block;border-block-end:1px solid var(--line);font-size:var(--type-nav)}
+.mobilePeople summary {min-height:44px;padding-block:11px}
+.mobilePeople h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mobilePeople ul {list-style:none;padding:0;margin:4px 0 12px}
+.mobilePeople a {display:flex;gap:12px;align-items:center;min-height:44px}
+.mobilePeople small {color:var(--muted)}
+}
+
+.rail{container-type:inline-size}
+.rail>div{display:grid;grid-auto-flow:column;grid-auto-columns:calc(100% / var(--visible));scroll-snap-type:x mandatory;gap:0;min-width:0;--visible:2}
+.rail button{display:grid;position:static;flex:0 0 44px;width:44px;height:44px;background:none;box-shadow:none;border:0}
+.rail button:disabled{opacity:.35;cursor:default}
+.rail a{white-space:normal;line-height:1.12;overflow-wrap:normal;justify-content:center;min-width:0}
+.rail a svg{flex-shrink:0}
+@container(max-width:326px){.rail>div{--visible:1}}
+@container(min-width:452px){.rail>div{--visible:3}}
+@container(min-width:572px){.rail>div{--visible:4}}
+@container(min-width:692px){.rail>div{--visible:5}}
+@container(min-width:820px){.rail>div{--visible:6}}
+.discoverRow{display:flex;align-items:baseline;gap:16px;font-size:var(--type-nav)}
+.discoverRow:has(details[open]){flex-wrap:wrap}
+.discoverRow button{background:none;border:0;padding-inline:0;font-weight:500}
+.tabs a{white-space:nowrap}
+@media(max-width:360px){.tabs{gap:9px}}
+.discoverRow > :is(button,a) { display:inline-flex; min-height:44px; align-items:center }
+.discoverRow .mobilePeople { border-block-end:0 }
+.discoverRow > button { min-height:44px }

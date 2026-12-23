@@ -69,7 +69,7 @@ export function ThemeControl() {
     <label htmlFor={id}>Theme</label>
     <ModeIcon className="theme-mode-icon" size={15} aria-hidden="true"/>
     <ChevronDown className="theme-chevron" size={13} aria-hidden="true"/>
-    <select id={id} value={value} disabled={!hydrated} onChange={event => {
+    <select title={"Theme · "+value} id={id} value={value} disabled={!hydrated} onChange={event => {
       const next = event.target.value;
       if (!isThemePreference(next)) return;
       try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch { /* In-memory selection remains usable. */ }

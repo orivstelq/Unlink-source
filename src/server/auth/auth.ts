@@ -18,7 +18,8 @@ async function createAuth() {
     basePath: "/api/auth",
     secret: settings.secret,
     database: prismaAdapter(database, { provider: "postgresql", transaction: true }),
-    user: { modelName: "Account", deleteUser: { enabled: false } },
+    user: { modelName: "Account", deleteUser: { enabled: false },
+      additionalFields: { admissionDigest: { type: "string", required: false, returned: false } } },
     account: { modelName: "AuthCredential", accountLinking: { enabled: false } },
     session: {
       modelName: "AuthSession",

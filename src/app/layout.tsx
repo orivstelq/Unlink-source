@@ -21,7 +21,12 @@ export const metadata: Metadata = {
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" className={plex.variable} suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} /></head>
-    <body><ThemeSync />{children}</body>
+    <body>
+      {/* The parser sets the theme before visible content. Client navigation can replace this inert
+          container without React trying to create a script element. ThemeSync handles later changes. */}
+      <div hidden aria-hidden="true" dangerouslySetInnerHTML={{ __html: "<script>" + THEME_BOOTSTRAP + "</script>" }} />
+      <ThemeSync />
+      {children}
+    </body>
   </html>;
 }

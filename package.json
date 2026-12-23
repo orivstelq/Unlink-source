@@ -1,21 +1,26 @@
 {
   "name": "unlinked",
-  "version": "0.8.0",
+  "version": "2.3.3",
   "private": true,
   "type": "module",
   "engines": {
     "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
   },
   "scripts": {
+    "community": "tsx scripts/community-publication.ts",
+    "community:revise": "tsx scripts/revise-library.ts",
+    "community:upgrade": "tsx scripts/v2-upgrade.ts",
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "prisma generate && next typegen && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts tests/*.test.tsx",
-    "test:db": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/database.integration.ts && npm run test:interviews && npm run test:auth && npm run test:insider && npm run test:media && npm run test:videos && npm run test:activation && npm run test:structured && npm run test:shelves",
-    "test:interviews": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/interviews.integration.ts",
-    "test:auth": "prisma generate && node --import tsx --test --test-concurrency=1 tests/auth-http.integration.ts",
+    "test:v2-performance": "tsx scripts/v2-performance.ts",
+    "test:v2": "node --import tsx --test tests/v2.integration.ts",
+    "test:db": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/database.integration.ts && npm run test:admissions && npm run test:v2 && npm run test:interviews && npm run test:auth && npm run test:insider && npm run test:media && npm run test:videos && npm run test:activation && npm run test:structured && npm run test:shelves && npm run test:v22",
+    "test:interviews": "prisma generate && tsx scripts/legacy-integration.ts interviews",
+    "test:auth": "prisma generate && tsx scripts/legacy-integration.ts auth-http",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:setup": "tsx scripts/setup-databases.ts",
@@ -45,7 +50,11 @@
     "ops:database-rehearsal": "tsx scripts/hardened-database-rehearsal.ts",
     "ops:staging-preflight": "tsx scripts/staging-preflight.ts",
     "test:shelves": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/shelves.integration.ts",
-    "test:structured": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/structured-posts.integration.ts"
+    "test:structured": "prisma generate && tsx scripts/legacy-integration.ts structured-posts",
+    "referrals": "tsx scripts/referrals.ts",
+    "test:v22": "node --import tsx --test tests/v22.integration.ts",
+    "community:admission": "tsx scripts/managed-admissions.ts",
+    "test:admissions": "node --import tsx --test tests/managed-admissions.integration.ts"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
@@ -54,7 +63,8 @@
     "cross-spawn": "7.1.1",
     "@prisma/config@7.10.1": {
       "effect": "3.22.1"
-    }
+    },
+    "mysql2": "3.25.0"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "1.7.22",

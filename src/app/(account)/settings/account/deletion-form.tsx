@@ -9,7 +9,26 @@ export function AccountDeletionForm() {
   const requestId = useRef<string | null>(null); const busy = useRef(false);
   const [recoveryWarning,setRecoveryWarning]=useState(false);
   const [pending, setPending] = useState(false); const [deleted, setDeleted] = useState(false); const [message, setMessage] = useState("");
-  useEffect(() => { if (deleted) success.current?.focus(); }, [deleted]);
+  useEffect(() => {
+    if (!deleted) return;
+    success.current?.focus();
+    // A background WebKit tab can lose focus when the native dialog finishes
+    // closing. Repair the first visible frame only if no control has focus.
+    let frame = 0;
+    function afterClose() {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", afterClose);
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body) success.current?.focus();
+      });
+    }
+    document.addEventListener("visibilitychange", afterClose);
+    afterClose();
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", afterClose);
+    };
+  }, [deleted]);
   function close() { if (!busy.current) { dialog.current?.close(); opener.current?.focus(); } }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy.current) return;

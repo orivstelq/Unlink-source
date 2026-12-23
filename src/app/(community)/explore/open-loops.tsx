@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { discoverDiscussions } from "@/server/community/discussions";
 import { LOOP_LABELS } from "@/lib/discussion-policy";
-import { communityTime } from "@/lib/community-time";
+import { LocalTime } from "@/components/local-time";
 import styles from "../discussion.module.css";
 import reading from "../reading.module.css";
 
@@ -17,7 +17,7 @@ export async function OpenLoopHighlights({ view }: { view: "pending" | "updates"
       {posts.map(post => <li key={post.id}>
         <h3><Link href={`/posts/${post.id}#outcome`}>{post.title}</Link></h3>
         <p className={styles.meta}>{post.room.name}{post.loopState ? ` · ${LOOP_LABELS[post.loopState]}` : ""}{" "}
-          {post.loopUpdatedAt && <>· <time dateTime={post.loopUpdatedAt}>{communityTime(post.loopUpdatedAt)}</time></>}</p>
+          {post.loopUpdatedAt && <>· <LocalTime short value={post.loopUpdatedAt} /></>}</p>
       </li>)}
     </ul> : <p>{view === "pending" ? "No discussions are marked pending yet." : "No outcomes have been published yet."}</p>}
     <p><Link href="/feed?view=discover" prefetch={false}>Discover conversations in Feed</Link></p>

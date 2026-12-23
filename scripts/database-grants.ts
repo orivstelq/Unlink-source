@@ -107,23 +107,57 @@ async function applyGrants(client: Client, database: string, enableMaintenanceRo
   await client.query(`GRANT EXECUTE ON FUNCTION community.own_shelves(uuid),community.career_saved_page(uuid,uuid,timestamptz,uuid,integer) TO "${safety}"`);
   await client.query(`GRANT EXECUTE ON FUNCTION community.shelf_command(uuid,text,uuid,jsonb,integer,uuid) TO "${writer}"`);
   // The approved managed baseline and historical restore kits can predate migration 069.
-  if (enableMaintenanceRoles && (await client.query("SELECT to_regclass('community.pulse_polls') IS NOT NULL AS installed")).rows[0].installed) {
+  if (enableMaintenanceRoles) await grantCommunityFunctions(client, database);
+  await client.query("COMMIT");
+}
+
+// Only the incremental EXECUTE grants. Managed upgrades retain all other ACLs.
+export async function grantCommunityFunctions(client: Client, database: string) {
+  if (!/^unlinked_[a-z0-9_]+$/.test(database)) throw Error("Invalid database");
+  const content=database+"_content", writer=database+"_writer", safety=database+"_safety",moderation=database+"_moderation";
+  if ((await client.query("SELECT to_regclass('community.pulse_polls') IS NOT NULL AS installed")).rows[0].installed) {
     await client.query(`GRANT EXECUTE ON FUNCTION community.story_page(text,timestamptz,uuid,integer) TO "${content}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.publish_story(uuid,text,text,text,text,uuid),community.pulse_vote(uuid,uuid,integer) TO "${writer}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.pulse_read(uuid,date,boolean) TO "${safety}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.pulse_admin_list(uuid,date),community.pulse_manage(uuid,date,integer,text,text[]) TO "${moderation}"`);
   }
-  if (enableMaintenanceRoles && (await client.query("SELECT to_regclass('community.open_loops') IS NOT NULL AS installed")).rows[0].installed) {
+  if ((await client.query("SELECT to_regclass('community.open_loops') IS NOT NULL AS installed")).rows[0].installed) {
     await client.query(`GRANT EXECUTE ON FUNCTION community.read_loop(uuid),community.public_discussion_discovery(text) TO "${content}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.discussion_following(uuid,uuid),community.discussion_inbox(uuid),community.member_discussion_discovery(uuid) TO "${safety}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.update_loop(uuid,uuid,text,text,integer),community.set_discussion_follow(uuid,uuid,boolean),community.read_discussion_notice(uuid,uuid,integer) TO "${writer}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.review_loop(uuid,uuid) TO "${moderation}"`);
   }
-  if (enableMaintenanceRoles && (await client.query("SELECT to_regclass('community.weekly_reveals') IS NOT NULL AS installed")).rows[0].installed) {
+  if ((await client.query("SELECT to_regclass('community.weekly_reveals') IS NOT NULL AS installed")).rows[0].installed) {
     await client.query(`GRANT EXECUTE ON FUNCTION community.weekly_reveal_members(uuid,date,date) TO "${safety}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.weekly_reveal_visit(uuid,date,boolean) TO "${writer}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.weekly_reveal_manage(uuid,text,date,integer,date,text[],uuid[]),
       community.weekly_reveal_preview(uuid,date,date),community.weekly_reveal_candidates(uuid,date),community.weekly_reveal_metrics(uuid,date) TO "${moderation}"`);
   }
-  await client.query("COMMIT");
+  if ((await client.query("SELECT to_regprocedure('community.member_state(uuid)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.club_directory(),community.shares(text,text),community.post_extras(uuid),community.prominence(),community.credit_table(text,text) TO "${content}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.member_state(uuid),community.personal_items(uuid,uuid[]) TO "${safety}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.member_command(uuid,text,jsonb) TO "${writer}"`);
+  }
+  if ((await client.query("SELECT to_regprocedure('community.blind(uuid,text,jsonb)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.blind(uuid,text,jsonb) TO "${writer}","${moderation}"`);
+  }
+  if ((await client.query("SELECT to_regprocedure('community.assess(uuid,jsonb)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.assess(uuid,jsonb),community.ask_review(uuid,jsonb) TO "${writer}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.code_requests() TO "${content}"`);
+  }
+  if ((await client.query("SELECT to_regprocedure('community.club_feature(text)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.club_feature(text),community.club_weeks(text) TO "${content}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.club_editor(uuid,text,jsonb),community.edit_reply(uuid,uuid,text,text) TO "${writer}"`);
+  }
+  if ((await client.query("SELECT to_regprocedure('community.showcase(uuid)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.showcase(uuid),community.brief_list(),community.review_list(uuid),community.trend(uuid[]) TO "${content}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.recap(uuid,int) TO "${safety}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.contribute(uuid,text,jsonb) TO "${writer}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.manage_brief(uuid,text,jsonb) TO "${moderation}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION identity.invite_available(text,text) TO "${database}_auth"`);
+  }
+  if ((await client.query("SELECT to_regprocedure('community.club_review(uuid,text,text,text)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.club_review(uuid,text,text,text) TO "${moderation}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.feed_ids(text,timestamptz,uuid,integer) TO "${content}"`);
+  }
 }

@@ -16,7 +16,7 @@ export function maskInterviewOwner(){generation++;publicOwner=undefined;for(cons
 export function invalidateInterviewOwner(){sessionGeneration++;maskInterviewOwner();}
 export function clearInterviewRecovery(broadcast=false):boolean {
   if(broadcast)invalidateInterviewOwner();
-  let cleared=false;try{cleared=discardDraft(window.sessionStorage);}catch{/* Browser storage can be unavailable. */}
+  let cleared=false;try{cleared=discardDraft(window.sessionStorage);window.sessionStorage.removeItem("unlink:reply-in-tab");for(const key of Object.keys(sessionStorage))if(key.startsWith("unlink:work-in-tab:")||key.startsWith("unlink:last-thread:"))sessionStorage.removeItem(key);}catch{/* Browser storage can be unavailable. */}
   window.dispatchEvent(new Event(RECOVERY_CLEARED_EVENT));
   if(broadcast&&typeof BroadcastChannel!=='undefined'){
     try{const channel=new BroadcastChannel(RECOVERY_CHANNEL);channel.postMessage('clear');channel.close();}catch{/* Clearing this tab must not depend on cross-tab messaging. */}

@@ -7,7 +7,7 @@ import { fieldDirectory,roomDirectory } from "@/server/db/fields";
 import { directoryQuery } from "@/lib/field-policy";
 import { PostInputError } from "@/lib/post-policy";
 import { CommunityError } from "@/server/community/errors";
-import { RefreshFeed } from "../../community-controls";
+
 import type { Search } from "../../feed-view";
 import reading from "../../reading.module.css";
 import styles from "../../discovery.module.css";
@@ -20,7 +20,7 @@ export default async function Rooms({searchParams}:{searchParams:Search}) {
  catch(error){if(error instanceof CommunityError&&error.status===404)notFound();if(error instanceof PostInputError)return <div className={styles.page}><h1>Rooms</h1><p role="alert">{error.message}</p><Link href="/rooms">Browse all Rooms</Link></div>;throw error;}
  const choices=fields.items;if(result.field&&!choices.some(field=>field.id===result.field!.id))choices.unshift(result.field);
  const next=new URLSearchParams({q:options.q,limit:String(options.limit)});if(options.field)next.set("field",options.field);if(result.nextCursor)next.set("cursor",result.nextCursor);
- return <div className={`${reading.roomDirectory} ${styles.page}`}><div className={reading.heading}><h1 className={reading.pageTitle}>Rooms</h1><RefreshFeed/></div><p className={reading.description}>Find discussions by profession or topic.</p>
+ return <div className={`${reading.roomDirectory} ${styles.page}`}><div className={reading.heading}><h1 className={reading.pageTitle}>Rooms</h1></div><p className={reading.description}>Browse by profession or topic. For membership and challenges, visit <Link href="/clubs">Clubs</Link>.</p>
  <RoomViews/>
  <RoomFilters key={JSON.stringify([options.q,options.field])} q={options.q} field={options.field} fields={choices}/>
  {result.field&&<section aria-label="Selected field"><h2>{result.field.name}</h2><p className={styles.summary}>{result.field.description}</p>{!options.q&&!options.cursor&&!result.nextCursor&&result.items.length>0&&result.items.every(room=>room.shared)&&<p className={styles.help}>No field-specific Rooms are open in this field yet. You can browse the shared Rooms below.</p>}</section>}

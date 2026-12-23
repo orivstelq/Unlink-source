@@ -15,7 +15,7 @@ function failure(error:unknown):never{
   '28000':[401,'Sign in with a confirmed email to continue.'],UL428:[403,'Choose your public username before posting.'],
   UL404:[404,'That editable post is unavailable.'],UL403:[403,'This post, Room or public field tag is unavailable.'],UL410:[410,'That post is no longer available.'],
   UL409:[409,'This save conflicts with the latest content or submission key. Your form is retained; load the latest version before trying again.'],
-  UL429:[429,'You can make five content changes per minute. Wait before trying again.'],
+  UL424: [429, "No posting slots left in the last 24 hours."], UL429:[429,'You can make five content changes per minute. Wait before trying again.'],
   '22023':[400,'Check the post fields and selected format.'],'23514':[400,'Check the bounded post fields.'],'22001':[400,'One of the post fields is too long.'],
  };
  if(code&&errors[code])throw new CommunityError(...errors[code]);

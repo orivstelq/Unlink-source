@@ -41,9 +41,9 @@ export default async function PulsePage({ searchParams }: { searchParams: Search
     </nav>
     <p className={styles.intro}>{archive
       ? "Results are rounded and published only when enough members voted."
-      : "One question across professions. Results appear after midnight UTC if enough members voted."}</p>
+      : "Results appear after midnight UTC if enough people vote."}</p>
     {polls.length ? polls.map(poll => <PollCard key={`${profile.id}:${poll.id}`} poll={poll} profileId={profile.id}/>)
-      : <p>{archive ? "There are no earlier polls in this view." : "No poll is scheduled for today."}</p>}
+      : <p><span>{archive ? "There are no earlier polls in this view." : "No poll is scheduled for today."}</span> <Link href={archive?"/pulse":"/feed"}>{archive?"Today’s poll":"Browse latest"}</Link></p>}
     {next && <Link className={styles.button} href={`/pulse?archive=1&before=${next}`}>Older polls</Link>}
   </div>;
 }

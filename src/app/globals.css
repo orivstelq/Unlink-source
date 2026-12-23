@@ -1390,3 +1390,32 @@ video { background: var(--media-background); color: var(--media-text); }
   .site-header .light-button { padding-inline:6px; }
   .site-header .light-button svg { display:none; }
 }
+/* Shared controls and reading defaults */
+html {scroll-behavior:auto; scroll-padding-top:calc(var(--bar) + 12px); scroll-padding-bottom:88px}
+body:has(dialog[open]){overflow:hidden}
+:where(h1,h2,h3){text-wrap:pretty;overflow-wrap:anywhere}
+:where(a,button,input,select,textarea,summary){touch-action:manipulation;transition:opacity var(--interaction)}
+:where(button,a,summary):active{opacity:.8}
+:where(button,input,select,textarea){max-width:100%}
+:where(.visually-hidden){position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap;padding:0!important;margin:-1px!important}
+:where(main,dialog,nav) summary {cursor:pointer;list-style:none}
+:where(main,dialog,nav) summary::-webkit-details-marker{display:none}
+:where(main,dialog,nav) summary:not(:has(svg))::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 6px 3px 10px;transition:transform var(--interaction)}
+details[open]>summary::after{transform:rotate(225deg)}
+.theme-control select {width:44px;min-height:44px;border:0;background:transparent;padding:0;font-size:0;cursor:pointer}
+.theme-control select option {font-size:16px}
+.theme-control svg.theme-mode-icon {inset-inline-start:12px;width:20px;height:20px;stroke-width:1.65}
+.theme-control .theme-chevron{display:none}
+:where(main) :where(pre,code,kbd){font-family:var(--mono)}
+:where(main) :where(input,textarea,select):focus-visible{outline-offset:1px}
+:where(main) :where([role=alert]:not(:empty)){color:var(--danger)}
+@media(max-width:760px){
+ :root{--gutter:16px;--bar:52px;--control-height:44px;--type-reading:1rem}
+ body :is(input:not([type=checkbox],[type=radio]),textarea,select):not(.theme-control select){font-size:max(16px,1em)}
+ :where(main button,main summary){min-height:44px}
+}
+@media(prefers-reduced-motion: reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
+.theme-control {border-radius:var(--radius-control)}
+.theme-control:hover {background:var(--hover)}
+.theme-control:focus-within {outline:2px solid var(--focus);outline-offset:2px}
+.theme-control select {opacity:0;font-size:var(--type-nav)}

@@ -53,3 +53,12 @@
   .settingsNavigation { gap:4px; padding-bottom:8px; }
   .settingsNavigation a { padding-inline:10px; }
 }
+.settingsContent>section{border-top:1px solid var(--line);margin-block:20px}
+.settingsContent>section h2{font-size:1.125rem;letter-spacing:-.02em;margin-block:16px 8px}
+.settingsContent>section p{margin-block:6px 12px}
+.settingsNavigation{position:sticky;top:calc(var(--bar) + 24px)}
+.main :is(input,textarea){padding:10px 12px;background:var(--canvas)}
+.main .notice[role=alert]{color:var(--danger)}
+.main :is(input,textarea)[aria-invalid=true]{border-color:var(--danger)}
+@media(max-width:767px),(max-height:620px){.settingsNavigation{position:static}}
+@media(max-width:767px){.settingsNavigation{flex-wrap:wrap;gap:0 3px;margin-bottom:16px}.settingsNavigation p{display:none}.settingsNavigation a{padding-inline:8px;font-size:.875rem}}

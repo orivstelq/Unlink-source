@@ -18,7 +18,7 @@ function engagementFailure(error: unknown): never {
     UL404: [404, "This poll or Room is unavailable."],
     UL409: [409, "The poll, vote or submission has changed. Reload and try again."],
     UL410: [410, "This story is no longer available."],
-    UL429: [429, "You can publish five posts per minute. Try again shortly."],
+    UL424: [429, "No posting slots left in the last 24 hours."], UL429: [429, "You can publish five posts per minute. Try again shortly."],
     "22023": [400, "Check the fields and the available dates or choices."],
   };
   const failure = code ? failures[code] : undefined;

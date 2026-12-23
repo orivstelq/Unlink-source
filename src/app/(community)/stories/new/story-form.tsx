@@ -1,5 +1,6 @@
 "use client";
 
+import { useInteractive } from "@/components/use-interactive";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { STORY_CATEGORIES, storyInput } from "@/lib/engagement-policy";
@@ -8,6 +9,7 @@ import type { PublicRoom } from "@/types/public";
 import styles from "../../engagement.module.css";
 
 export function StoryForm({ rooms, profileId }: { rooms: PublicRoom[]; profileId: string }) {
+  const interactive = useInteractive();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; failed?: boolean; postId?: string } | null>(null);
   const busy = useRef(false);
@@ -52,7 +54,7 @@ export function StoryForm({ rooms, profileId }: { rooms: PublicRoom[]; profileId
   }
 
   return <>
-    <form className={styles.form} onSubmit={publish} aria-busy={pending}>
+    <form method="post" className={styles.form} onSubmit={publish} aria-busy={pending}>
       <label>Room<select name="roomSlug" aria-label="Room" required disabled={pending}>{rooms.map(room => <option value={room.slug} key={room.id}>{room.name}</option>)}</select></label>
       <label>Category<select name="category" aria-label="Category" required defaultValue="" disabled={pending}>
         <option value="" disabled>Choose a category</option>
@@ -61,7 +63,7 @@ export function StoryForm({ rooms, profileId }: { rooms: PublicRoom[]; profileId
       <label>Title<input name="title" maxLength={100} required disabled={pending}/></label>
       <label>Story<textarea name="body" maxLength={1000} required disabled={pending} aria-describedby="story-limit"/></label>
       <p className={styles.muted} id="story-limit">Up to 1,000 characters.</p>
-      <button className={styles.button} disabled={pending}>{pending ? "Publishing…" : "Publish story"}</button>
+      <button className={styles.button} disabled={!interactive || pending}>{pending ? "Publishing…" : "Publish story"}</button>
     </form>
     <p className={styles.feedback} ref={notice} tabIndex={-1} role={feedback?.failed ? "alert" : "status"}>{feedback?.text}
       {feedback?.postId && <> <Link href={`/posts/${feedback.postId}`}>Open discussion</Link> · <Link href="/stories">Back to Stories</Link></>}

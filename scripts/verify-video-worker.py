@@ -54,7 +54,7 @@ class Docker:
                                 env=self.env, capture_output=True, timeout=timeout)
         if check and result.returncode:
             category = 'unknown'
-            for marker in ['permission denied', 'Mounts denied', 'No such container', 'error while creating mount source path', 'executable file not found', 'file exists']:
+            for marker in ['permission denied', 'Mounts denied', 'No such container', 'No such image', 'error while creating mount source path', 'executable file not found', 'file exists']:
                 if marker.encode() in result.stderr:
                     category = marker
                     break

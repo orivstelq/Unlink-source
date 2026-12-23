@@ -8,6 +8,7 @@ import { memberReveals } from "@/server/community/reveals";
 import type { Search } from "../feed-view";
 import { RevealDate, RevealSections } from "./reveal-view";
 import { VisitButtons } from "./visit-buttons";
+import {excerpt} from "@/lib/excerpt";
 import styles from "./reveal.module.css";
 
 export const metadata = { title: "Weekly Reveal · Unlink", robots: { index: false, follow: false } };
@@ -46,8 +47,8 @@ export default async function WeeklyRevealPage({ searchParams }: { searchParams:
       <VisitButtons key={`${profile.id}:${issue.week}`} week={issue.week} profileId={profile.id} open={revealVisitOpen(issue.releaseDay, today)}/>
     </> : <section className={styles.section} aria-label="Previous reveals">
       {items.length ? <ol className={styles.entries}>{items.map(item => <li key={item.week}>
-        <Link href={`/weekly-reveal?week=${item.week}`} prefetch={false}>Week of <RevealDate week={item.week}/></Link>
-      </li>)}</ol> : <p>No weekly reveals to show.</p>}
+        <Link href={`/weekly-reveal?week=${item.week}`} prefetch={false}>Week of <RevealDate week={item.week}/></Link>{item.items[0]&&<p>{excerpt(item.items[0].title,100)}</p>}
+      </li>)}</ol> : <p>No weekly reveals to show. <Link href="/feed">Browse latest</Link></p>}
       {next && <Link rel="next" href={`/weekly-reveal?before=${next}`}>Older reveals</Link>}
     </section>}
   </div>;

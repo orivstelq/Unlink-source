@@ -25,3 +25,10 @@ test("search terms, result types, limits and cursors remain bounded and paramete
 test("performance percentiles use nearest-rank samples without mutating input",()=>{
  const samples=[5,1,3,2,4];assert.deepEqual(latencyDistribution(samples),{samples:5,minMs:1,p50Ms:3,p95Ms:5,p99Ms:5,maxMs:5});assert.deepEqual(samples,[5,1,3,2,4]);assert.throws(()=>latencyDistribution([]));assert.throws(()=>latencyDistribution([NaN]));
 });
+
+test("search retains dotted names and permits separate tokens without passing query syntax",()=>{
+ const parse=(q:string)=>discoveryQuery(new URLSearchParams({q})).tsquery;
+ assert.equal(parse("Node.js, queues?"),"('Node.js':* | ('Node':* & 'js':*)) & 'queues':*");
+ assert.equal(parse("@test_user"),"'test_user':*");
+ assert.throws(()=>parse("a.b.c.d.e.f.g.h.i"));
+});

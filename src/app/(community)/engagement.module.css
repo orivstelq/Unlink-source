@@ -38,3 +38,82 @@
   .slide { padding:16px 14px; }
   .tabs { gap:2px 6px; }
 }
+.reader {max-width:42rem;margin:auto;min-width:0}
+.reader .header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0}
+.reader h1{font-size:1.25rem;line-height:1.4;margin-right:auto}
+.reader select{font-size:1rem;background:var(--canvas);color:var(--text);border:1px solid var(--line);padding:4px;min-height:42px;max-width:48%;border-radius:var(--radius-control)}
+.reader .button{border:0;padding:6px;min-height:44px;min-width:44px;justify-content:center}
+.deckTools{margin:0;gap:10px}
+.deckTools progress{flex:1;min-width:32px;height:3px;accent-color:var(--text);border:none;background:var(--line)}
+.deckTools progress::-webkit-progress-bar{background:var(--line)}
+.deckTools progress::-webkit-progress-value{background:var(--text)}
+.deckTools progress::-moz-progress-bar{background:var(--text)}
+.reader .viewport{height:clamp(15rem,calc(100dvh - var(--bar) - 164px - var(--safe)),52rem);scroll-snap-type:y mandatory;border-top:0}
+.slide{display:flex;flex-direction:column;justify-content:safe center;padding-block:20px}
+.slide article{min-width:0}
+.slide .storyBody{font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.63}
+@media(max-width:959px){.reader .viewport{height:max(13rem,calc(100dvh - var(--bar) - 186px - var(--safe)))}.slide{padding-inline:3px}.reader select{max-width:42%}.storyActions{gap:6px}.reader .header{gap:3px}}
+.poll{max-width:44rem}
+.poll h2{font-size:clamp(1.375rem,2.3vw,1.875rem);line-height:1.26;letter-spacing:-.028em;max-width:34ch;margin-block:12px 24px}
+.choices{gap:10px}
+.choice{padding:14px 18px;min-height:50px;border-color:var(--line);background:var(--canvas);text-align:start}
+.choice:hover,.choice:focus-visible{background:var(--surface);border-color:var(--control)}
+.bar{height:3px}
+.bar span{background:var(--text)}
+
+.reader .header h1{order:-1}
+.reader .header>a[aria-label="Close Stories"]{order:-2;margin-left:-10px}
+.reader .button{background:transparent;color:var(--secondary);display:inline-flex;align-items:center}
+.reader .button:enabled:hover,.reader a.button:hover{background:var(--surface)}
+.reader .slide h2{font-size:clamp(1.32rem,2.4vw,1.95rem);text-wrap:balance;margin:6px 0 14px;line-height:1.22}
+.reader .slide .author{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--secondary);font-size:.875rem;margin:0}
+.reader .author a{text-decoration:none}
+.slide article[data-length=short] .storyBody,.slide article[data-length=question] .storyBody{font-size:clamp(1.55rem,3.2vw,2.35rem);letter-spacing:-.03em;line-height:1.26;text-wrap:pretty;margin-block:28px}
+.slide article[data-length=short] h2{font-size:1.125rem}
+.slide article[data-length=paragraph] .storyBody{font-size:clamp(1.25rem,2vw,1.6rem);line-height:1.5}
+.slide article[data-length=long] .storyBody,.slide article[data-kind=interviews] .storyBody{font-size:1.0625rem;letter-spacing:normal;line-height:1.65}
+.slide{scroll-snap-stop:always}
+.replies{margin:auto;padding:20px;background:var(--canvas);color:var(--text);border:1px solid var(--line);border-radius:10px;width:min(30rem,96vw);max-height:70dvh;overflow:auto;overflow-wrap:anywhere}
+.replies::backdrop{background:rgb(0 0 0/.38)}
+.replies .header{justify-content:space-between}
+.replies p{padding-block:10px}
+.reader .storyActions{font-size:.9rem;padding-top:6px}
+@media(max-width:600px){.replies{margin:auto 0 0;width:100%;max-width:100%;padding-bottom:calc(24px + var(--safe))}.reader .header{flex-wrap:nowrap}.reader select{min-width:0;flex:1}.reader .storyActions{gap:4px}}
+@media(prefers-reduced-motion:no-preference){.replies[open]{animation:showReplies 150ms ease-out}@keyframes showReplies{from{opacity:.5;transform:translateY(6px)}}}
+
+.reader .header{justify-content:flex-start}
+.reader .header h1{margin:0 auto 0 0}
+.reader .deckTools button{opacity:.8}
+.reader .deckTools button:disabled{opacity:.5}
+.reader .header .button{min-height:44px}
+/* Give the end of a long Story its own snap point so the action row
+   stays reachable before moving on to the next Story. */
+.reader .slide article[data-length="long"] .storyActions {
+  scroll-snap-align: end;
+  scroll-margin-block-end: 20px;
+}
+
+.reader{--edges:1.75rem;display:flex;flex-direction:column;max-height:calc(100dvh - var(--bar) - var(--edges))}
+.reader>section{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.reader .viewport{scrollbar-width:none;overscroll-behavior-y:contain;min-height:0;max-height:52rem;flex:1 1 auto;height:100dvh}
+.reader .more{margin-top:0;min-height:44px;font-size:var(--type-nav)}
+.reader .more a{display:inline-flex;min-height:44px;align-items:center}
+.reader .header select{min-height:44px}
+.reader .slide article{max-width:36rem;width:100%;margin-inline:auto}
+.reader .slide article[data-length=short] h2{font-size:1rem;color:var(--secondary)}
+.reader .slide article[data-length=short] .storyBody{font-size:clamp(1.5rem,2.75vw,2.1rem);line-height:1.32;margin-block:21px}
+.reader .viewport::-webkit-scrollbar{display:none}
+@media(max-width:959px){.reader{--edges:calc(78px + var(--safe))}.reader .deckTools svg{width:14px;height:14px}.reader .deckTools progress{height:2px}}
+@media(max-height:480px){.reader .slide{padding-block:10px}.reader .header h1{font-size:1rem}.reader .slide .storyBody{margin-block:12px}.reader .slide article[data-length=short] .storyBody{font-size:1.2rem}}
+.replies form{margin-block:14px}.replies textarea{display:block;width:100%;margin:6px 0;padding:10px;font:inherit;font-size:1rem;color:inherit;background:var(--canvas);border:1px solid var(--line);min-height:5rem;scroll-margin:48px}
+.replies form span{font-size:.9rem;margin-inline-start:8px}.replies> a{display:inline-flex;align-items:center;min-height:44px}
+.replies p a{font-weight:600}.replies{overscroll-behavior:contain}
+.reader .storyActions :is(button,a){min-height:44px;min-width:40px}
+.poll .choices {gap:10px;margin-top:14px}.poll .choice {padding:12px 14px;line-height:1.4}.poll .feedback:not(:empty){margin-top:10px}
+.poll .choice:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.reader .storyActions > a { display:inline-flex; align-items:center; justify-content:center; min-width:44px }
+
+.reader .viewport { max-height:42rem }
+.reader .slide article[data-length=short] .storyBody { text-wrap:pretty }
+.reader .slide article[data-length=short] h2 { margin-bottom:4px }
+.reader .storyActions button { min-width:44px }

@@ -13,10 +13,9 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${port}`, trace: "off", screenshot: "off", video: "off", actionTimeout: 15000 },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "desktop-webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
     { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
-    ...(process.env.UNLINKED_E2E_DESKTOP_WEBKIT === "1"
-      ? [{ name: "desktop-webkit", use: { ...devices["Desktop Safari"] } }]
-      : []),
   ],
   webServer: {
     command: "node --import tsx tests/e2e/server.ts", url: `http://127.0.0.1:${port}/sign-in`,

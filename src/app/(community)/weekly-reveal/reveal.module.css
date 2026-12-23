@@ -25,3 +25,11 @@
 .metrics { margin: 0; }
 .metrics div { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-block: 5px; }
 .metrics dd { margin: 0; }
+.page{max-width:44rem;margin-inline:auto}
+.header h1{font-size:clamp(1.65rem,3.3vw,2.375rem)}
+.section{padding-block:26px}
+.section h2{letter-spacing:-.025em}
+.entries li{line-height:var(--leading-reading);max-width:64ch}
+.entries a{font-weight:550;text-decoration-thickness:1px;text-underline-offset:4px}
+.teaser{padding-block:10px}
+.header>a,.page nav a{display:inline-flex;align-items:center;min-height:44px}

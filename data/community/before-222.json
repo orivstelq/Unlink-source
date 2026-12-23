@@ -1,0 +1,820 @@
+{
+  "club/latent": {
+    "description": "We train models, argue about labels and test whether the simpler version works just as well."
+  },
+  "club/foundry": {
+    "description": "Machining, electronics, ceramics and the awkward bit between a drawing and a part that actually fits."
+  },
+  "club/meridian": {
+    "description": "Prices, small businesses and how people get around. We use receipts and bus timetables about as often as spreadsheets."
+  },
+  "club/parallax": {
+    "description": "Robots, computer vision and navigation. Tell us what your machine saw and what it drove into."
+  },
+  "club/syntax": {
+    "description": "Programming languages, developer tools and small bits of code. Half the fun is figuring out what went wrong."
+  },
+  "club/outlier": {
+    "description": "Independent research, local archives and field notes. Ask how someone in another discipline would tackle your question."
+  },
+  "profile/offset": {
+    "bio": "I draw timelines when a bug stops making sense. Lately that means sleep and wake events.",
+    "projects": "Napkin, a suspend log folded into a single timeline"
+  },
+  "profile/juniper": {
+    "bio": "I like databases best when the answer fits on one page of paper.",
+    "projects": "Page Fold, paper models of tree indexes"
+  },
+  "profile/mira": {
+    "bio": "I collect sentences that two reasonable readers label differently.",
+    "projects": "Two Readings, a notebook of ambiguous verbs"
+  },
+  "profile/finite": {
+    "bio": "I fold paper until the geometry makes sense.",
+    "projects": "Crease Atlas, a collection of folded proofs"
+  },
+  "profile/nadir": {
+    "bio": "Small telescopes, large error bars. Learning to keep a proper observing log.",
+    "projects": "Window Sky, a map of gaps between buildings"
+  },
+  "profile/iris": {
+    "bio": "I photograph closed shops before the streetlights go out.",
+    "projects": "Before Eight, a dawn walk in twelve frames"
+  },
+  "profile/grainline": {
+    "bio": "Making portraits with a borrowed lamp and a very patient chair.",
+    "projects": "Second Seat, portraits of empty workspaces"
+  },
+  "profile/burr": {
+    "bio": "I keep a box of fasteners sorted by how annoying they were to remove.",
+    "projects": "Last Screw, a disassembly card deck"
+  },
+  "profile/linn": {
+    "bio": "Clay, plaster and the occasional dimensioned drawing.",
+    "projects": "Shrink Ring, nested clay gauges"
+  },
+  "profile/tally": {
+    "bio": "Fascinated by small shops and the odd things people buy together.",
+    "projects": "Corner Count, a shelf-space simulator"
+  },
+  "profile/pennyplain": {
+    "bio": "I like explanations that fit on the back of a receipt.",
+    "projects": "Open Till, a glossary for market stalls"
+  },
+  "profile/rohan": {
+    "bio": "Learning how to ask survey questions without suggesting the answer.",
+    "projects": "Second Ask, a question-order experiment"
+  },
+  "profile/vertex": {
+    "bio": "Small wheeled robots keep teaching me about carpets.",
+    "projects": "Doorstep, a threshold crossing diary"
+  },
+  "profile/meera": {
+    "bio": "Designing sounds for machines that move around people.",
+    "projects": "Passing Tone, a library of motion cues"
+  },
+  "profile/jules": {
+    "bio": "I write documentation by starting with the first wrong command.",
+    "projects": "Wrong Turn, a catalog of command-line recoveries"
+  },
+  "profile/bitfern": {
+    "bio": "Learning Rust one borrowed garden tool at a time.",
+    "projects": "Seed Tray, a tiny planting scheduler"
+  },
+  "profile/ishan": {
+    "bio": "I like libraries small enough to read on the train.",
+    "projects": "Pocket Diff, line comparisons for short notes"
+  },
+  "profile/archer": {
+    "bio": "Most of my sketchbook is stairs and the space underneath them.",
+    "projects": "Underfoot, a catalog of leftover spaces"
+  },
+  "profile/miles": {
+    "bio": "Trying to understand where the rain goes after it leaves a roof.",
+    "projects": "Downspout Walk, a block-scale water diary"
+  },
+  "profile/theo": {
+    "bio": "I collect the names people give to winds and ordinary weather.",
+    "projects": "Pocket Weather, a neighborhood lexicon"
+  },
+  "profile/reedbed": {
+    "bio": "A pond watcher trying to learn how musicians keep time.",
+    "projects": "Frog Score, a listening diary for spring evenings"
+  },
+  "profile/juno": {
+    "bio": "I bind little books about places that no longer exist.",
+    "projects": "Absent Addresses, a directory of changed street names"
+  },
+  "v2:6b001b00a8b5bf6e351af148": {
+    "title": "My recovery notes start with a phone number",
+    "body": "The person with the spare key matters a lot when the instructions are locked inside the room."
+  },
+  "v2:327edbec14a1e1628c429fef": {
+    "title": "anyone else judge a build by how loud the fan gets?",
+    "body": "A five-second benchmark says both builds are fine. Twenty minutes into a session I can hear one through my headphones."
+  },
+  "v2:b10039c856d51095077a3d77": {
+    "title": "Index cards in the literal sense",
+    "body": "A stack of recipe cards makes a decent index lesson. Give someone a new recipe beginning with A and ask where the free space comes from."
+  },
+  "v2:c44fddf18104745dc81f57ae": {
+    "title": "Boring names for disks",
+    "body": "I changed mine from planets to shelf and slot. It felt like losing pets until I had to talk someone through a swap."
+  },
+  "v2:2a6daf0065b6c72baa32527b": {
+    "title": "Which restore would you time first?",
+    "body": "A single lost file takes us longer to locate than a whole volume. Is there a good way to exercise the catalog separately?"
+  },
+  "v2:5866b75d535e394c42732293": {
+    "title": "Teach the database class again?",
+    "body": "Last time I loved the room and lost every Sunday to marking."
+  },
+  "v2:8738d0887e00f91dbff1ef0e": {
+    "title": "Budget a missed beat",
+    "body": "Sketch a timing diagram for three audio buffers and one late callback. Compare two queue depths and explain the extra delay a listener pays."
+  },
+  "v2:0fe66922b12eed7a91e5c239": {
+    "title": "The noisy hinge",
+    "body": "Spent lunch opening a laptop one degree at a time. The hinge squeak is now part of my test procedure."
+  },
+  "v2:d5da154d9f00ca143502673a": {
+    "title": "Dry run",
+    "body": "I tried the recovery sheet wearing gloves. Nobody had drawn the tiny switch under the rack."
+  },
+  "v2:8a5a91e35c30bf93ffcff54f": {
+    "title": "One spare",
+    "body": "Put the spare cable back in the box and drew its outline on the lid. Now an empty box looks wrong."
+  },
+  "v2:f427930d567ec55a03f0480c": {
+    "title": "Quiet hour",
+    "body": "I record room tone before profiling anything now. Today's baseline included a very determined kettle."
+  },
+  "v2:0f1c70277a11eb8f41382bc3": {
+    "title": "Shift swap",
+    "body": "My replacement read the log and asked one question I couldn't answer. Who can turn it back on?"
+  },
+  "v2:263f49b47084576138894ac4": {
+    "title": "My bird classifier likes empty feeders",
+    "body": "The first test I'm adding is an afternoon of absolutely no birds."
+  },
+  "v2:9e608327431088e959532043": {
+    "title": "my recipe search only works if you already know the recipe",
+    "body": "My recipe search works beautifully if you already know the title. I am building the test list from notes on the fridge instead."
+  },
+  "v2:b98742ac22ddf3db5d69997d": {
+    "title": "A search result with no click",
+    "body": "For cooking times I put the answer in the result. A quiet session might mean dinner went well."
+  },
+  "v2:d53e5504f6c488d42baa6ee1": {
+    "title": "Same branch, different season",
+    "body": "I sorted my pictures by date instead of shuffling them. Suddenly the gap between winter and summer looked like the interesting part."
+  },
+  "v2:a1a459abcb5fbde2e85f54bd": {
+    "title": "The example you delete in a tutorial",
+    "body": "I want a tutorial that spends half its time on the sentence that broke the instructions."
+  },
+  "v2:5ce751cc0b71c4ed793353a9": {
+    "title": "Spelling corrections that erase a name",
+    "body": "I stopped silently correcting unfamiliar ingredients. Now the original stays at the top, with suggestions below."
+  },
+  "v2:1dc0addea53ca051699921a3": {
+    "title": "Where should a disputed label live?",
+    "body": "Keeping the final decision is easy. How would you store two readings and the version of the guide each person saw?"
+  },
+  "v2:56d3e93cdb655438085e7b3a": {
+    "title": "Stay with search or move into kitchens?",
+    "body": "I can spend a season cataloging recipes in person. I'd lose the time I set aside to learn ranking."
+  },
+  "v2:01016d07b79bf03523618b6e": {
+    "title": "Full-time annotation lead?",
+    "body": "I love editing the guide. I also like having time to read the actual examples."
+  },
+  "v2:71bd67f104c133309d3c19b8": {
+    "title": "False alarm",
+    "body": "My best bird this morning was a glove drying on the fence."
+  },
+  "v2:10894d52cb90a9c04ac5436d": {
+    "title": "Field notes",
+    "body": "A spider built precisely where the camera focuses. For a week I accidentally studied webs."
+  },
+  "v2:289b32b8ab077f1e52f6d8a9": {
+    "title": "Run names",
+    "body": "Stopped naming experiments after moons. Reading a table of moons at midnight is miserable."
+  },
+  "v2:5c4281cdb4b254cba2a358fc": {
+    "title": "Caption duty",
+    "body": "Today's hardest label was a sentence made entirely of question marks."
+  },
+  "v2:eaa62cd5321bccbf4dcbf617": {
+    "title": "The guest",
+    "body": "A squirrel carried the calibration card out of view. At least I know exactly when."
+  },
+  "v2:56e487d3c162896944d24988": {
+    "title": "A proof you can hold",
+    "body": "Fold a square corner to corner twice. Where do you see a factor of two, and where do you see a square root?"
+  },
+  "v2:69daff485b0132fd374a93f7": {
+    "title": "I miss cloudy nights in my notebook",
+    "body": "Reading my observing log you'd think this place has perfect weather. I only write when I see something."
+  },
+  "v2:ad0c6bc67dcec8e9aa340bb9": {
+    "title": "Can you tell a room by its clap?",
+    "body": "I want to make an audio quiz out of empty spaces. A staircase feels like cheating."
+  },
+  "v2:e2a3d2f101d8d30594967a33": {
+    "title": "Why do we draw the general triangle so carefully?",
+    "body": "A long, almost flat one catches more of my mistakes."
+  },
+  "v2:e7fa672c6dd6fd680b05824a": {
+    "title": "Keeping the failed estimate",
+    "body": "I write my guess before measuring. Covering it with tape makes the reveal surprisingly tense."
+  },
+  "v2:dd1ad6d285acba8d1f8fe6bd": {
+    "title": "how do I make quitting feel like a move?",
+    "body": "My game lets you quit on a tie. Everyone I test with plays another round. How do you make stopping feel like a move?"
+  },
+  "v2:9a39308e9fb33e590fe17867": {
+    "title": "The hum between notes",
+    "body": "Silence in my apartment has two distinct pitches. One leaves when the elevator stops."
+  },
+  "v2:a23001df276ab9e2ac2a0b4a": {
+    "title": "The diagram I refuse to clean up",
+    "body": "There are three wrong auxiliary lines on it. They're the only reason I remember why the fourth one works."
+  },
+  "v2:18f05e9da0e09aaa5625ce3f": {
+    "title": "Can a paper fold represent a negative length?",
+    "body": "I'm building a signed area lesson. Which orientation convention would you introduce first?"
+  },
+  "v2:51034c1c763415cbbc4d73b3": {
+    "title": "Math camp or finish the game?",
+    "body": "Both dates land in August and my co-designer has booked leave."
+  },
+  "v2:991ec505a2dd021cf89bad9e": {
+    "title": "Cloud cover",
+    "body": "Packed the telescope away and drew the clouds for a change. Kept the drawing."
+  },
+  "v2:6ffe7c7bcd514b1682d234c5": {
+    "title": "Stairwell",
+    "body": "A courier clapped back from the floor below. Best accidental duet this week."
+  },
+  "v2:eeb8392313df3448827f8bb0": {
+    "title": "Cut corner",
+    "body": "One blunt pair of scissors made my elegant dissection proof look deeply suspicious."
+  },
+  "v2:1ac0186dc1fc18c357c4353f": {
+    "title": "End of play",
+    "body": "Nobody wanted to put the pieces away. Finally a test result I understand."
+  },
+  "v2:344cd7f59521ffa8bf4fcc87": {
+    "title": "The shadow I cropped out",
+    "body": "It belonged to the person unlocking the shop. Without it the whole series looked like a story about closure. One sleeve changed the tense."
+  },
+  "v2:87cb480c488e01db0cab0281": {
+    "title": "who are these museum captions down by my knees for?",
+    "body": "Who gets to read the caption comfortably? I started checking from a chair."
+  },
+  "v2:2c59e48c6246be659702049d": {
+    "title": "Same corner every Monday",
+    "body": "I thought this was a project about weather. It might be a project about delivery schedules."
+  },
+  "v2:62676875868c399ced258d1e": {
+    "title": "The cost of a clean border",
+    "body": "I cut off a thumbprint and immediately wanted it back. Where do you draw the edge of a print?"
+  },
+  "v2:6286d1b401a5228cd912ee0c": {
+    "title": "One lamp is plenty until someone moves",
+    "body": "The easiest way to ruin a nice shadow is to ask a person to hold still for it."
+  },
+  "v2:9e86c4b1b53870427977a40c": {
+    "title": "A picture that needs a date",
+    "body": "A shuttered shop on a holiday reads very differently from the same scene on payday."
+  },
+  "v2:31613ec3ed4b57b8291a1428": {
+    "title": "Can a contact sheet preserve crop intent?",
+    "body": "I'd like to show both the original frame and the crop without making two sets of prints."
+  },
+  "v2:c7cfc297a523ca5526b86995": {
+    "title": "Edit or design the exhibition book?",
+    "body": "They need one person for each. The writing is rough and the type treatment is already decided."
+  },
+  "v2:a979278e49057398cc4322c0": {
+    "title": "Opening time",
+    "body": "Got to the corner early. The baker was already there, washing yesterday off the window."
+  },
+  "v2:12149a47af638d5074eddd83": {
+    "title": "Blue fingernails",
+    "body": "The print dried overnight. My hands are still announcing the edition."
+  },
+  "v2:e806c27f975342984b7b4c43": {
+    "title": "Chair portrait",
+    "body": "My sitter went for tea and I took a frame of the empty chair. Looking through the negatives, it’s the only one where the shoulders look relaxed."
+  },
+  "v2:1d9019c7cd825a940327de3e": {
+    "title": "Edition of one",
+    "body": "Put the block down upside down. The accidental horizon is staying."
+  },
+  "v2:48173b8a098231aac00dee40": {
+    "title": "A jig for making jigs",
+    "body": "At what point does a useful fixture collection become a second workshop?"
+  },
+  "v2:fb0863b56daa33ead5f5b8f5": {
+    "title": "The toy with seven kinds of screw",
+    "body": "Four are nearly identical. I draw the outline on cardboard and push each one through its spot."
+  },
+  "v2:b4e052cb38d1f953fddff18f": {
+    "title": "Which face hits the stop first?",
+    "body": "Used to fill half a drawing with instructions for lining up the part. An arrow pointing to that face does the job."
+  },
+  "v2:be13f9d6a6a8bb8a8f600b05": {
+    "title": "Assembly time includes looking for the slot",
+    "body": "I want a handling column beside every operation in a process sheet. Turning the thing over six times counts."
+  },
+  "v2:e3131f9964a329d842c269db": {
+    "title": "The repair that made no sound",
+    "body": "A mute switch with no label taught me to photograph settings before opening a case."
+  },
+  "v2:1a626f094071ff2b53fb86bc": {
+    "title": "Mold lines I like",
+    "body": "On an otherwise smooth cup the seam gives your thumb somewhere to settle."
+  },
+  "v2:5e242974220f7133f7bb5ae8": {
+    "title": "Can I reduce the screw sizes without changing tools?",
+    "body": "I have three head styles and two materials. What would you inventory before consolidating the parts list?"
+  },
+  "v2:fef3663291f19cde82a3a4a6": {
+    "title": "A bigger machine or lessons?",
+    "body": "My budget covers either a used mill or a term in a shared shop."
+  },
+  "v2:ba16a7017c6ee2a9f9314514": {
+    "title": "Accept a large identical order?",
+    "body": "The sample took four tries. I haven't made a matching set larger than six."
+  },
+  "v2:c652f880c27a17aa63b0e05e": {
+    "title": "Measure a shape twice",
+    "body": "Choose a harmless household object. Write a measurement procedure, repeat it from scratch and report the largest source of disagreement."
+  },
+  "v2:80d02941341afb6f6498cdc3": {
+    "title": "Chirp",
+    "body": "A toy bird spoke for the first time in years. The dog has filed an objection."
+  },
+  "v2:fcf09ae3a1a6bb66e2186110": {
+    "title": "Clay memory",
+    "body": "Pressed the date into a wet tile and wrote it backwards. The mold reads beautifully."
+  },
+  "v2:811541b2dc0adabb7148e15f": {
+    "title": "Soft jaws",
+    "body": "Cut a perfect matching pair. Both left."
+  },
+  "v2:8ec4e55b40adc5fb0c066ffa": {
+    "title": "New glaze",
+    "body": "The test tile looks like late afternoon in a bus station. I mean that fondly."
+  },
+  "v2:3477964475704b9d0c809fd0": {
+    "title": "Reading a test tile six months later",
+    "body": "A tile with a beautiful finish and a missing label is a tiny unsolved mystery. Before the clay dries, give it a short code. Write the same code above the recipe and sketch which edge will face up.\n\nLeave a strip uncoated so the underlying body is visible. If you change the thickness halfway across, mark the boundary in the sketch. That faint ridge can vanish after firing.\n\nStore the disappointments beside the successes. A row of almost-right surfaces gives a future experiment somewhere to start."
+  },
+  "v2:f0a4a7c2a51dc947d4675e7e": {
+    "title": "Sold out. Is that good?",
+    "body": "An empty space can mean a bestseller or a delivery nobody ordered. I stopped treating it as a single signal."
+  },
+  "v2:aa7bcd874b7fb1c965fa6730": {
+    "title": "A route with one daily passenger",
+    "body": "The passenger opens a shop. I wonder how many other journeys depend on that one trip."
+  },
+  "v2:86c3a2e62979d57245cd7f47": {
+    "title": "Round numbers make a queue move",
+    "body": "At a cash stall I can price for easy change or exact margins. I wish the ledger had a column for impatient people."
+  },
+  "v2:4157c2a12cb1a1d8d7ad6b0a": {
+    "title": "The answer option people write in themselves",
+    "body": "“Sometimes, if it's raining” has appeared often enough to deserve a box."
+  },
+  "v2:13e6463391f10054304f1c94": {
+    "title": "Where do you put returns?",
+    "body": "I want to see them beside the original sale. My partner wants them on the day the money actually moved."
+  },
+  "v2:208a8365513a959bfadc7b78": {
+    "title": "How much is a sheltered minute worth?",
+    "body": "Compare two stops on the same line before and after a shelter moves. Which differences in pedestrian access would you record?"
+  },
+  "v2:537bed851f78d1872a1a1992": {
+    "title": "Does a price question change the next answer?",
+    "body": "Alternate whether people see the price or the description first. I'd like a measure of interest that doesn't involve a purchase."
+  },
+  "v2:fc7e302e6bbf7e267f26cb3b": {
+    "title": "One big client wants Fridays",
+    "body": "The stall books balance nicely with one regular contract. Friday is also the day I meet new traders."
+  },
+  "v2:1054822a79dd0547cf74935f": {
+    "title": "Should I hand off the interviews?",
+    "body": "I wrote the questions and keep wanting to explain them mid-session."
+  },
+  "v2:dde8bef78cbb720683fa1fe7": {
+    "title": "Transfer",
+    "body": "I timed the walk with a suitcase. My spreadsheet has acquired stairs."
+  },
+  "v2:c09cf170522458403aea7fb0": {
+    "title": "Front window",
+    "body": "Rain moved the crowd under our awning. The umbrella display was at the back."
+  },
+  "v2:b921824eb7054ff30311cecb": {
+    "title": "Plain English",
+    "body": "Replaced “units per transaction” with “things in the bag”. The meeting got shorter."
+  },
+  "v2:a0adb184101a3206ae46665a": {
+    "title": "Different count",
+    "body": "We were both right. One of us counted boxes and one counted pairs."
+  },
+  "v2:bb57f7db2d90437d88209ec1": {
+    "title": "The transfer hiding inside an average",
+    "body": "A bus arrives at ten past. The train leaves at a quarter past. Walking takes four minutes. On paper there is a minute to spare. Move the bus two minutes later and the passenger now waits for the next train.\n\nDraw both schedules on the same horizontal line. Slide a strip of paper representing the walk between them. Repeat for someone using a farther entrance.\n\nWhen you present the route, show the number of successful connections beside the typical travel time. A passenger choosing a shift needs to see the edge of the timetable."
+  },
+  "v2:67c176521841907335845756": {
+    "title": "A map of the dock in three tides",
+    "body": "The same waypoint looks like three different places from the deck. I started logging water level beside position."
+  },
+  "v2:22a2d496426f867d573816c5": {
+    "title": "A wheel I can draw on",
+    "body": "White paint on the tire makes a video of a slipping wheel much easier to argue about."
+  },
+  "v2:2356273d2426ccf756c587d6": {
+    "title": "The boat turned before the log said so",
+    "body": "Every device had a clock. I had trusted all of them."
+  },
+  "v2:8fb517785f31609548b3d3fa": {
+    "title": "The least photogenic test scene",
+    "body": "A plain white wall broke my tracker in a way the cluttered lab never did."
+  },
+  "v2:cfcd28a57ad5187a5dbbd906": {
+    "title": "GPS fixes arrive after my filter has moved on",
+    "body": "The filter has already moved on. Is keeping a short history and replaying updates worth the memory?"
+  },
+  "v2:29e627e587b013e0ce4f861e": {
+    "title": "Spend a summer collecting measurements?",
+    "body": "I'd love to be on the water. It would mean someone else writes the part of the estimator I planned."
+  },
+  "v2:3a3c26151978089ee8b54510": {
+    "title": "Doorbell",
+    "body": "Changed one note and the prototype stopped sounding like a delivery."
+  },
+  "v2:0ca1e2a363e25c8e0db70b70": {
+    "title": "A new lens",
+    "body": "Spent an hour cleaning the wrong side of the protective glass."
+  },
+  "v2:9626a001a1098df820b7245f": {
+    "title": "Test track",
+    "body": "The cardboard tunnel sagged overnight. Today we learned about roof clearance."
+  },
+  "v2:fa1ea7c8dc6d01e3e95dc2e9": {
+    "title": "Wheel marks",
+    "body": "A dusty tire left a better record of the path than my logger."
+  },
+  "v2:275dbda9dedbb4a219a49e2e": {
+    "title": "Sunset",
+    "body": "At five the whole calibration target became a mirror. Rescheduled for breakfast."
+  },
+  "v2:9c81d2162cab1b034bb1e2d2": {
+    "title": "Writing a score for a moving object",
+    "body": "Describe a short trip as a sequence of verbs. Wake, turn, approach, wait, retreat. Put a mark beside each moment when someone nearby has a decision to make.\n\nTry assigning a sound only to those marks. Play the sequence twice in a quiet room, then imagine hearing it fifty times while trying to read. A cue that works once may be unbearable by lunch.\n\nRun through the verbs with the sound muted. A pause or change in posture can carry part of the message for someone who never hears the cue."
+  },
+  "v2:54c85e4a1696e8a20b23f140": {
+    "title": "A variable named yesterday",
+    "body": "It meant the last day we watered the plants. I didn't notice the problem until it rained for a week."
+  },
+  "v2:c2e554b8ed986b93963d583c": {
+    "title": "Help text on a narrow terminal",
+    "body": "I tested mine inside a split pane. The examples wrapped exactly where a reader needed to see a space."
+  },
+  "v2:921b1c01dee53f99285517ce": {
+    "title": "The test with the typo stays",
+    "body": "Somebody fixed the spelling in a fixture and accidentally removed the only case that exercised recovery."
+  },
+  "v2:3b06ab863441f7a9e30a131c": {
+    "title": "Tabs in examples",
+    "body": "Paste a command from your own guide into a plain text editor. Did you get the characters you thought you wrote?"
+  },
+  "v2:82fb54d2eaa2b0165cfa175b": {
+    "title": "I deleted the formatter setting",
+    "body": "There were two styles, four contributors and an astonishing number of conversations about spaces."
+  },
+  "v2:0dc86aaa5dd37b1251028380": {
+    "title": "What makes an error location credible?",
+    "body": "Show people either the unmatched opening token or the point where parsing stopped. Measure their first edit. What if both edits would work?"
+  },
+  "v2:9447631a66763f26d4db52a7": {
+    "title": "Ownership diagrams on paper",
+    "body": "Compare a time-ordered diagram with a tree for the same borrow. Which question would distinguish understanding from memorizing the picture?"
+  },
+  "v2:6fef9980d0ac542b44cbac64": {
+    "title": "A writing role with no code review?",
+    "body": "I like writing examples because I can fix the rough edges I find."
+  },
+  "v2:a7265d4c2e880a4a0d5527bd": {
+    "title": "Should my first talk be a live demo?",
+    "body": "The parser fails in interesting ways. I have twelve minutes and a noisy room."
+  },
+  "v2:e06da322f49e0c8045ae53e9": {
+    "title": "Train library",
+    "body": "Got through the entire public interface before the train left the platform. Excellent sign."
+  },
+  "v2:447010975e2e49cb8993ed82": {
+    "title": "Manual labor",
+    "body": "The longest part of today's patch was finding a shorter word for configuration."
+  },
+  "v2:5c87e87050d5b2708638b028": {
+    "title": "Garden bug",
+    "body": "My scheduler understood April perfectly and had no idea what a frost was."
+  },
+  "v2:ca82e2b90df62cd3359b7f77": {
+    "title": "Whitespace",
+    "body": "The two files were identical except for a space nobody could see. Printed little dots. Instant relief."
+  },
+  "v2:59fc8bc2df8a43876e0bbd15": {
+    "title": "Old notebooks",
+    "body": "Found a grammar I wrote last year. The only comment says “ask Jules”."
+  },
+  "v2:c045b873e6182a11dacf2864": {
+    "title": "What happens if I type it wrong?",
+    "body": "Type the most plausible wrong command into a test project. Copy the response into a blank document. Underline the first word a new reader would need to look up.\n\nWrite a short recovery path using only terms the reader has seen so far. Include one sign that the correction worked. A command that succeeds silently can leave a beginner just as uncertain as a failure.\n\nNow write the happy path above it. The wrong turn will tell you which nouns deserve an introduction and which paragraphs can wait."
+  },
+  "v2:cd761db7af07385a22b0464c": {
+    "title": "The landing where people talk",
+    "body": "Two flights meet at a window and everyone pauses there. The plan calls it circulation."
+  },
+  "v2:d0010c5a5b53cda806d91d03": {
+    "title": "Follow the puddle upstream",
+    "body": "The biggest puddle on our street starts at a downspout two properties away. Where should a site drawing end?"
+  },
+  "v2:0fa1a7f69f0150e23b0cd7c2": {
+    "title": "A chair in a corridor",
+    "body": "Somebody keeps moving it by the lift. I think we missed a waiting area."
+  },
+  "v2:6681919f5bc5ba4fc504be4d": {
+    "title": "I tried the short route with a cart",
+    "body": "Four steps saved ninety meters. The way back with groceries made the distance feel very different."
+  },
+  "v2:03540c166b86f8480364b6e5": {
+    "title": "The dry half of the bench",
+    "body": "Trees cast a useful kind of shade until the rain stops and the leaves keep dripping."
+  },
+  "v2:7b0f3b717ed7c2db0309ae36": {
+    "title": "What does a building sound like at closing?",
+    "body": "The last people to leave know which doors slam and which signs go dark too early."
+  },
+  "v2:26bf50b4f16ca3f6061be50a": {
+    "title": "Stay through handover?",
+    "body": "I can join the next design workshop or spend a month collecting notes from the people moving in."
+  },
+  "v2:38f687a5fee981815b681775": {
+    "title": "The detour",
+    "body": "My folding cart and I met the same cyclist at three different crossings. We compared routes."
+  },
+  "v2:f102986b39effb31080ae442": {
+    "title": "Scale",
+    "body": "Made a paper person for the model. Immediately had to rethink the table."
+  },
+  "v2:f69419ea5b23a4066913ed02": {
+    "title": "After rain",
+    "body": "The first dry patch was under a sign the size of a paperback."
+  },
+  "v2:65ec2e7da018d9e9d0c46e6f": {
+    "title": "Late tour",
+    "body": "At closing time the grand entrance became the place where everyone stacked mats."
+  },
+  "v2:56dbc73d74ad1b6b72f4f48d": {
+    "title": "Wrong view",
+    "body": "I drew the stair from above all week. Sitting underneath it finally explained the light."
+  },
+  "v2:b321883a91b75cfe0bbe56ee": {
+    "title": "Market day",
+    "body": "Yesterday's empty pavement had become a vegetable aisle before nine."
+  },
+  "v2:c3783e40ee5afb1c73cc785e": {
+    "title": "Small stream",
+    "body": "A curled leaf split the gutter flow neatly in two. I stayed to see which side won."
+  },
+  "v2:dfbddb84fee06ac6e5e75ca4": {
+    "title": "A word for rain that never lands",
+    "body": "My neighbor has one. I spent an hour trying to spell it and forgot to ask when she last used it."
+  },
+  "v2:229c87988a5af270da4d7293": {
+    "title": "Waiting rooms with nowhere to write",
+    "body": "The clipboard comes with three pages and a pen on a cord that reaches one chair."
+  },
+  "v2:09ac5564156afaa5b2f11f74": {
+    "title": "Should I translate a nickname literally?",
+    "body": "The literal version is funnier and completely misses the affection in the original."
+  },
+  "v2:f88db536fd20332f294952d1": {
+    "title": "A listening walk with no recording",
+    "body": "I remember the sequence of sounds much better when I leave the recorder at home. I trust the details less."
+  },
+  "v2:59ee6592727e44da9e6bc6fa": {
+    "title": "Indexing smells",
+    "body": "One notebook describes buildings almost entirely by smell. My subject index has suddenly acquired a bakery."
+  },
+  "v2:fe6703a924584476eb202f33": {
+    "title": "Why is ‘anything else?’ always in the smallest print?",
+    "body": "“Anything else?” is printed in the smallest type on the sheet. I'd like to move it to the top."
+  },
+  "v2:b9af5f28119758b95a2e5003": {
+    "title": "How do I sort approximate dates?",
+    "body": "One card says spring, one says May and a third says before the bridge opened. I need an order that shows uncertainty."
+  },
+  "v2:2f86c2581c04cf61b6fbf420": {
+    "title": "Translate the glossary alone?",
+    "body": "A collaborator wants to include recordings. I promised a print booklet by winter."
+  },
+  "v2:7cf1fbeb7385f12a394cec7a": {
+    "title": "Headwind",
+    "body": "Somebody pointed out that our word for a gentle breeze depends on which way you're walking."
+  },
+  "v2:6e293a8c009e001103199768": {
+    "title": "Waiting",
+    "body": "I tried using the mock check-in desk while carrying a coat. Ran out of hands."
+  },
+  "v2:d64caa1b202503ca12a9b61a": {
+    "title": "Family dictionary",
+    "body": "My cousins agree on the word and disagree about every vowel."
+  },
+  "v2:7ab47d814c225f4d05ed8679": {
+    "title": "An old envelope",
+    "body": "The return address is now a playground. The handwriting looks exactly like the street bends."
+  },
+  "v2:964583bdbaffb6a3d55a01db": {
+    "title": "First useful search hit",
+    "body": "An empty result and a page of misses both score zero.\n\n```Python\ndef reciprocal_rank(hits, relevant):\n    for rank, item in enumerate(hits, 1):\n        if item in relevant:\n            return 1 / rank\n    return 0\n```"
+  },
+  "v2:5f9f7eda1d7fa16d8c394d7d": {
+    "title": "Signed area of a triangle",
+    "body": "Twice the area keeps integer coordinates exact.\n\n```Python\ndef twice_area(a, b, c):\n    x, y = a\n    return (b[0]-x)*(c[1]-y) - (b[1]-y)*(c[0]-x)\n```"
+  },
+  "v2:7ed9a992138def09303c2954": {
+    "title": "Find a quiet tail",
+    "body": "The result is a sample index or None when nothing crossed the threshold.\n\n```Python\ndef last_loud(samples, threshold):\n    for i in range(len(samples) - 1, -1, -1):\n        if abs(samples[i]) > threshold:\n            return i\n```"
+  },
+  "v2:34c255b289483d400e4c3036": {
+    "title": "Reverse an assembly list",
+    "body": "Make a separate list so the original order survives.\n\n```Go\npackage assembly\n\nfunc Removal(steps []string) []string {\n    out := make([]string, len(steps))\n    for i, step := range steps {\n        out[len(steps)-1-i] = step\n    }\n    return out\n}\n```"
+  },
+  "v2:06c2ad6ceb5b219ee8fbc6b5": {
+    "title": "Next reachable departure",
+    "body": "Times are minutes from the start of the service day, sorted ascending.\n\n```Python\nfrom bisect import bisect_left\n\ndef connect(arrive, walk, departures):\n    i = bisect_left(departures, arrive + walk)\n    return departures[i] if i < len(departures) else None\n```"
+  },
+  "v2:7d9a9effffa3012f2c77ee2b": {
+    "title": "Rotate survey options",
+    "body": "For nonnegative participant numbers, rotate without mutating the list.\n\n```JavaScript\nfunction order(choices, n) {\n  if (!choices.length) return [];\n  const i = n % choices.length;\n  return choices.slice(i).concat(choices.slice(0, i));\n}\n```"
+  },
+  "v2:9330f95c1eea0aff6d4ada66": {
+    "title": "A residual arrow",
+    "body": "Subtract predicted image coordinates from an observed corner.\n\n```Python\ndef arrow(measured, predicted):\n    x, y = measured\n    u, v = predicted\n    return x - u, y - v\n```"
+  },
+  "v2:6f084b74025ee0f547ea2e0e": {
+    "title": "Find local dips on a path",
+    "body": "Ignores endpoints and flat stretches.\n\n```Python\ndef dips(level):\n    return [i for i in range(1, len(level)-1)\n            if level[i-1] > level[i] < level[i+1]]\n```"
+  },
+  "v2:b6b3f2bbe8772f52a17cd648/0": {
+    "body": "I still want a plan printer that bills me per visit to a page."
+  },
+  "v2:025ddb92c8d8ecd4423abc4d/1": {
+    "body": "oh, I want a “show me the previous line” button."
+  },
+  "v2:d53e5504f6c488d42baa6ee1/0": {
+    "body": "Try splitting by camera position too. You might be measuring a new angle."
+  },
+  "v2:56e487d3c162896944d24988/0": {
+    "body": "The area halves before I've thought about length. I'd draw the new edge last."
+  },
+  "v2:56e487d3c162896944d24988/1": {
+    "body": "Tried lengths first. Ran out of letters."
+  },
+  "v2:b99562a55d1a6ab033382a28/0": {
+    "body": "Keep rolling. You’ve got a very invested class now."
+  },
+  "v2:fc77c7be6da57b6e23b3f25b/0": {
+    "body": "Yes. I tell them they can bin the whole lot too. Otherwise it feels like a test."
+  },
+  "v2:2db814bea042b77fa0d28cf8/0": {
+    "body": "Try registration tabs on the waste margin. Mark the paper direction so you can check whether the shift follows the grain."
+  },
+  "v2:fb0863b56daa33ead5f5b8f5/0": {
+    "body": "I use a folded paper tray per layer. Cardboard wins if someone bumps the table."
+  },
+  "v2:f0a4a7c2a51dc947d4675e7e/0": {
+    "body": "At 6 pm, maybe. At 10 am I’d be annoyed."
+  },
+  "v2:f0a4a7c2a51dc947d4675e7e/1": {
+    "body": "I was about to buy a sensor. I could also just count again after lunch."
+  },
+  "v2:3c914c59a69b4c47e26e4579/0": {
+    "body": "Ask every tenth person at the till. Count the ones who say no, too."
+  },
+  "v2:e13504b125a474a7f26d4a3c/1": {
+    "body": "Especially when a filename starts with a dash."
+  },
+  "v2:391d7de2555fd40a4df1ae38/0": {
+    "body": "I’d draw the evening route too. We found a gate that shuts when school gets out."
+  },
+  "v2:c838ac55efa608b71f0e632a/0": {
+    "body": "Give each frog a line. Same ticks across both. Keep the rests."
+  },
+  "v2:2606a2e3a3bc6caf59824c5c/0": {
+    "body": "Try two rows of marks under one ruler. Assign a symbol for an uncertain start before transcribing."
+  },
+  "v2:fdb47f9b49b42198c4d8a5ce": {
+    "question": "Where would you add a bench?"
+  },
+  "v2:1201d9ee29fa65684db20b13": {
+    "question": "How do you remember an unfamiliar name?"
+  },
+  "v2:27ac1396d6c23308aabd0495": {
+    "question": "Which object would you take apart first?"
+  },
+  "v2:db7db070ad5d62a60bf7fdb0": {
+    "question": "What belongs on the first page of a field notebook?"
+  },
+  "v2:361d017c5f5b4a3848a095f5": {
+    "question": "Which part of a chart do you check first?"
+  },
+  "v2:0757d30ea40afce25b5fa26f": {
+    "question": "Which tiny delay gets on your nerves fastest?"
+  },
+  "v2:50545b0dbb5e22dc2ada4d91": {
+    "question": "You made it to the bottom of a long read. What’s missing?"
+  },
+  "v2:386b5a13d6630add86c68ee9": {
+    "question": "Which room would you redesign first?"
+  },
+  "v2:9d118b0b38e1d9739bf1fbc3": {
+    "question": "What makes a question easier to answer?"
+  },
+  "v2:383ee13f8db3c95a4308021a": {
+    "question": "Which detail makes a job listing useful?"
+  },
+  "v2:4d79d1df219c4696387e0d3f": {
+    "question": "Which do you find hardest to estimate?"
+  },
+  "v2:137bd71f6bd79aac7299b9cb": {
+    "question": "What would you most like to measure at home?"
+  },
+  "v2:16212e12da9898f4ec0f114a": {
+    "question": "Which skill would you learn in a weekend class?"
+  },
+  "v2:61be1ac246bf9ec880921739": {
+    "question": "Which view helps you understand a city?"
+  },
+  "v2:9ef5d94957bc34a069cf5ac1": {
+    "question": "What should a workshop send you home with?"
+  },
+  "v2:9e08367e41a461909321d703": {
+    "question": "Which part of a photograph holds your eye?"
+  },
+  "v2:4bcde35337382bd6e3bb164c": {
+    "question": "Where do all those little purchases get recorded?"
+  },
+  "v2:d16d4895b70c85d762ea0d96": {
+    "question": "What kind of puzzle would you trade with a stranger?"
+  },
+  "v2:8b415ddb9b4ae55fa922af22": {
+    "question": "What makes a new space feel usable?"
+  },
+  "v2:2427eff4890f14d036b521eb": {
+    "question": "The program’s painfully slow. First move?"
+  },
+  "v2:8ff04dd29b42d86f5f8a5636": {
+    "question": "What makes you trust a timetable?"
+  },
+  "v2:5fe317cf3598624c460fae11": {
+    "question": "What kind of help do you offer most?"
+  },
+  "v2:d3eec3e70381737c34435aca": {
+    "question": "What tends to interrupt a good idea?"
+  },
+  "v2:7048164c5d4c8a92c71fe4a9": {
+    "question": "Where would you add an hour to a course?"
+  },
+  "v2:d0bc01fbaeb5c5875ba6a4e5": {
+    "question": "What do you photograph on a site visit?"
+  },
+  "v2:d72368bdc158e31cdd16fcca": {
+    "question": "How do you mark a question for later?"
+  },
+  "v2:d0c32ae9810921db5769ca42": {
+    "question": "What matters most in a shared studio?"
+  },
+  "v2:3336b92f673c5241dc0cd8a0": {
+    "question": "How do you remember a good explanation?"
+  },
+  "v2:d4c3b31df1d2c83c480345e3": {
+    "question": "Which deadline helps you finish?"
+  },
+  "v2:1abd4bf5794ff38b807b1e29": {
+    "question": "What gives an old document value?"
+  },
+  "v2:56bfb1b3f7aacf3d7d0f1633": {
+    "question": "How should a club choose its next project?"
+  },
+  "v2:e758b233e2fb68946ea125ef": {
+    "question": "Where do you get your best questions?"
+  }
+}

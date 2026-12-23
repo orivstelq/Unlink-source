@@ -1,0 +1,37 @@
+.memory {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  font-size: var(--type-nav);
+}
+.memory a,
+.memory button,
+.memory summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 2px 0;
+}
+.memory details[open] {
+  flex-basis: 100%;
+}
+.memory details a {
+  display: flex;
+}
+.memory time,
+.memory p,
+.summary {
+  font-size: var(--type-meta);
+  color: var(--secondary);
+}
+.memory p {
+  max-width: 50ch;
+  margin-bottom: 0;
+}

@@ -8,3 +8,7 @@
 .identity { border-block-end:1px solid var(--line); padding-block:18px; }
 .identity h1 { font-weight:var(--weight-strong); letter-spacing:-.035em; }
 @media(max-width:540px) { .identity { padding:14px 16px; } }
+.identity{display:flex;align-items:flex-start;gap:22px;padding:0;margin:2px 0 16px;border:0}
+.identity .body{margin:10px 0;color:var(--text)}.identity p{margin:6px 0}
+.identity .note{color:var(--muted)}
+@media(max-width:560px){.identity{gap:12px}.identity>svg{width:50px;height:50px}}

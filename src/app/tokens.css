@@ -1,22 +1,22 @@
 /* Semantic palette for every application surface, including the local preview. */
 :root {
   color-scheme: light;
-  --canvas: #FFFFFF;
-  --surface: #F7F7F7;
-  --inset: #EFEFEF;
-  --text: #1C1C1C;
-  --secondary: #484848;
-  --muted: #575757;
-  --line: #D8D8D8;
+  --canvas: #ffffff;
+  --surface: #f6f6f6;
+  --inset: #efefef;
+  --text: #171717;
+  --secondary: #525252;
+  --muted: #636363;
+  --line: #e5e5e5;
   --control: #777777;
-  --hover: #EEEEEE;
-  --selected: #E5E5E5;
-  --focus: #2854A7;
-  --primary: #1C1C1C;
-  --on-primary: #FFFFFF;
+  --hover: #eeeeee;
+  --selected: #e5e5e5;
+  --focus: #171717;
+  --primary: #171717;
+  --on-primary: #ffffff;
   --overlay: rgb(0 0 0 / 66%);
-  --media-background: #131313;
-  --media-text: #FFFFFF;
+  --media-background: #101010;
+  --media-text: #ffffff;
   --disabled-background: var(--inset);
   --disabled-text: var(--secondary);
 
@@ -24,8 +24,8 @@
   --type-nav: 0.875rem;
   --type-body: 0.9375rem;
   --type-reading: 1.0625rem;
-  --type-post: 1.25rem;
-  --type-page: 2rem;
+  --type-post: 1.1875rem;
+  --type-page: 1.75rem;
   --type-home: 3.25rem;
   --leading-body: 1.5;
   --leading-reading: 1.65;
@@ -40,24 +40,44 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --radius-control: 5px;
+  --radius-control: 7px;
+  --navigation: light-dark(#fafafa, #141414);
+  --elevated: light-dark(#fff, #202020);
+  --danger: light-dark(#922727, #ffaeae);
+  --type-code: 0.875rem;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --space-5: 20px;
+  --space-10: 40px;
+  --icon: 19px;
+  --hit: 44px;
+  --control-height: 38px;
+  --radius-panel: 12px;
+  --elevation: 0 8px 32px rgb(0 0 0 / 10%);
+  --rail: 226px;
+  --slim: 68px;
+  --aside: 284px;
+  --bar: 60px;
+  --measure: 72ch;
+  --wide: 1360px;
+  --gutter: clamp(20px, 3vw, 48px);
+  --safe: env(safe-area-inset-bottom, 0px);
   --interaction: 150ms ease-out;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #131313;
-  --surface: #1A1A1A;
+  --canvas: #101010;
+  --surface: #191919;
   --inset: #202020;
-  --text: #F4F4F4;
-  --secondary: #CECECE;
-  --muted: #AEAEAE;
-  --line: #383838;
-  --control: #8B8B8B;
+  --text: #f5f5f5;
+  --secondary: #c0c0c0;
+  --muted: #a6a6a6;
+  --line: #2d2d2d;
+  --control: #8b8b8b;
   --hover: #252525;
   --selected: #303030;
-  --focus: #A8BFFF;
-  --primary: #F3F3F3;
+  --focus: #fafafa;
+  --primary: #f3f3f3;
   --on-primary: #171717;
 }
 
@@ -65,22 +85,26 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --canvas: #131313;
-    --surface: #1A1A1A;
+    --canvas: #101010;
+    --surface: #191919;
     --inset: #202020;
-    --text: #F4F4F4;
-    --secondary: #CECECE;
-    --muted: #AEAEAE;
-    --line: #383838;
-    --control: #8B8B8B;
+    --text: #f5f5f5;
+    --secondary: #c0c0c0;
+    --muted: #a6a6a6;
+    --line: #2d2d2d;
+    --control: #8b8b8b;
     --hover: #252525;
     --selected: #303030;
-    --focus: #A8BFFF;
-    --primary: #F3F3F3;
+    --focus: #fafafa;
+    --primary: #f3f3f3;
     --on-primary: #171717;
   }
 }
 
 @media (max-width: 600px) {
-  :root { --type-page: 1.625rem; --type-home: 2.25rem; --type-post: 1.1875rem; }
+  :root {
+    --type-page: 1.5rem;
+    --type-home: 2.25rem;
+    --type-post: 1.125rem;
+  }
 }

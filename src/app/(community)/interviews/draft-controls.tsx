@@ -1,4 +1,5 @@
 'use client';
+import {LocalTime} from '@/components/local-time';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {readDraft,writeDraft,type InterviewDraft} from '@/lib/interview-drafts';
@@ -35,7 +36,7 @@ export function InterviewDraftControls({owner,postId,snapshot,restore,checkOwner
  return <fieldset className={interviewStyles.recovery} disabled={disabled||working} aria-describedby="draft-privacy"><legend>Optional draft recovery</legend>
   <p id="draft-privacy">Off by default. One manually saved copy per tab, for up to two hours. This uses sessionStorage, accessible to scripts on this origin. It is not encrypted and may remain on a shared device or in a restored browser session. It stores only the form, its public profile ID and a submission retry key, never credentials or private account IDs. It does not sync across devices. Signing in, signing out, switching accounts or deleting your account clears recovery when this browser can run and storage is available. Otherwise clear site data.</p>
   <label className={interviewStyles.checkLabel}><input type="checkbox" checked={enabled} onChange={event=>{if(event.target.checked)setEnabled(true);else discard();}} />Allow saving a recovery copy in this tab</label>
-  {saved&&<p>A saved copy is available from <time dateTime={new Date(saved.savedAt).toISOString()}>{new Date(saved.savedAt).toLocaleString('en-GB',{timeZone:'UTC'})} UTC</time>. It is never applied automatically.{other&&<> <Link href={saved.postId?`/interviews/${saved.postId}/edit`:'/interviews/new'}>Open saved draft’s form</Link> or discard it before saving another experience.</>}</p>}
+  {saved&&<p>A saved copy is available from <LocalTime value={new Date(saved.savedAt).toISOString()}/>. It is never applied automatically.{other&&<> <Link href={saved.postId?`/interviews/${saved.postId}/edit`:'/interviews/new'}>Open saved draft’s form</Link> or discard it before saving another experience.</>}</p>}
   <div className={interviewStyles.draftActions}><button type="button" className={`${styles.button} ${styles.secondary}`} disabled={!enabled||Boolean(other)} onClick={()=>void save()}>Save Draft</button><button type="button" className={`${styles.button} ${styles.secondary}`} disabled={!enabled||!saved||Boolean(other)} onClick={()=>void recover()}>Restore saved draft</button><button type="button" className={`${styles.button} ${styles.secondary}`} disabled={!saved&&!enabled} onClick={discard}>Discard saved draft</button></div>
   <p ref={notice} tabIndex={-1} role="status" aria-live="polite">{working?'Checking recovery…':message}</p>
  </fieldset>;

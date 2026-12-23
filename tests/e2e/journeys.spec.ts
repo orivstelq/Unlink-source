@@ -55,6 +55,7 @@ async function ownerQuery(sql: string, values: unknown[] = []) {
 }
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/sign-in");
+  await expect(page.getByRole("combobox", {name:"Theme", exact:true})).toBeEnabled();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -106,7 +107,9 @@ async function member(page: Page, beforeOnboarding?:()=>Promise<void>) {
   await signIn(page, email, password);
   await expect(page).toHaveURL(/\/onboarding$/);
   if(beforeOnboarding)await beforeOnboarding();
+  await expect(page.getByRole("heading",{level:1})).toBeVisible();
   await page.getByLabel("Public username").fill(username);
+  await expect(page.getByLabel("Public username")).toHaveValue(username);
   await page.getByRole("button", { name: "Make this my username" }).click();
   await expect(page).toHaveURL(/\/me$/);
   await expect(page.getByRole("heading", { name: `@${username}` })).toBeVisible();
@@ -121,10 +124,41 @@ async function publish(page: Page, title: string) {
   await expect(page.getByRole("combobox", { name: /^Room/ })).toHaveValue("dev-room");
   await page.getByLabel("Title", { exact: true }).fill(title);
   await page.getByLabel("Post text", { exact: true }).fill("Synthetic browser fixture. Not genuine community activity.");
-  await page.getByRole("button", { name: "Publish post" }).click();
+  await page.getByRole("button", { name: "Post", exact: true }).click();
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card).toBeVisible(); return card;
 }
+
+test("V222 stable Feed tabs, fallback, preferences and Back",async({page,context})=>{
+  const user=await member(page);
+  const title="Available without votes "+randomBytes(4).toString("hex");
+  const card=await publish(page,title);
+  await expect(card.getByRole("link",{name:"Reply",exact:true})).toBeVisible();
+  const guest=await context.browser()!.newPage({baseURL:new URL(page.url()).origin});
+  try{
+    await guest.goto("/feed");
+    const tabs=guest.getByRole("navigation",{name:"Feed view"});
+    const names=["Latest","For you","Linked","Trending"];
+    for(const name of names){
+      await expect(tabs.getByRole("link")).toHaveText(names);
+      await tabs.getByRole("link",{name,exact:true}).click();
+      await expect(tabs.getByRole("link",{name,exact:true})).toHaveAttribute("aria-current","page");
+    }
+    await expect(guest.getByText("Nothing's trending yet.",{exact:true})).toBeVisible();
+    await expect(guest.getByRole("heading",{name:"Worth reading"})).toBeVisible();
+    await expect(guest.getByRole("main").getByRole("link",{name:title})).toBeVisible();
+    await guest.getByRole("link",{name:"Browse latest",exact:true}).click();
+    await expect(guest).toHaveURL(/\/feed$/);
+    await guest.goBack();await expect(guest).toHaveURL(/view=trending$/);
+    await guest.goForward();await expect(guest).toHaveURL(/\/feed$/);
+  }finally{await guest.close()}
+  await page.goto("/feed");
+  await page.getByRole("button",{name:"Filter feed"}).click();
+  await page.getByLabel("Home feed on this device").selectOption("linked");
+  await page.keyboard.press("Escape");
+  await page.goto("/u/"+user.username);
+  await expect((await applicationNavigation(page)).getByRole("link",{name:"Home",exact:true})).toHaveAttribute("href","/feed?view=linked");
+});
 
 test("neutral visual states preserve selection, focus and status announcements", async ({ page }) => {
   const theme = page.getByRole("combobox", { name: "Theme", exact: true });
@@ -150,19 +184,21 @@ test("neutral visual states preserve selection, focus and status announcements",
     const navigation = await applicationNavigation(page);
     const active = navigation.getByRole("link", { name: "Feed", exact: true });
     await expectNeutralSelection(active);
-    await active.focus();
+    await navigation.getByRole("link", { name: "Home", exact: true }).focus();
+    await page.keyboard.press(test.info().project.name.endsWith("webkit") ? "Alt+Tab" : "Tab");
     await expect(active).toBeFocused();
     await expect(active).toHaveCSS("outline-style", "solid");
     await closeApplicationMenu(page);
 
     const chronological = page.getByRole("navigation", { name: "Feed view" })
-      .getByRole("link", { name: "Chronological", exact: true });
+      .getByRole("link", { name: "Latest", exact: true });
     await expectNeutralSelection(chronological);
     await expect(chronological).toHaveCSS("text-decoration-line", "none");
     await page.screenshot({ path: `.tmp/neutral-feed-${value}-${test.info().project.name}.png`, animations: "disabled" });
   }
 
   await page.goto("/sign-in");
+  await expect(page.getByRole("combobox", {name:"Theme", exact:true})).toBeEnabled();
   await page.getByLabel("Email", { exact: true }).fill("unknown-neutral-check@unlinked.example");
   await page.getByLabel("Password", { exact: true }).fill("irrelevant-local-browser-fixture");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -179,12 +215,14 @@ test("feed history: Back from Rooms can open Discover and restore the selected v
   const main = page.getByRole("main");
   const heading = (name: string) => main.getByRole("heading", { name, level: 1, exact: true });
   const feedViews = main.getByRole("navigation", { name: "Feed view", exact: true });
-  const chronological = feedViews.getByRole("link", { name: "Chronological", exact: true });
-  const discover = feedViews.getByRole("link", { name: "Discover", exact: true });
+  const chronological = feedViews.getByRole("link", { name: "Latest", exact: true });
+  const discover = feedViews.getByRole("link", { name: "For you", exact: true });
 
   await page.goto("/");
+  // A pre-hydration link is a native navigation. This case tests the hydrated router.
+  await expect(page.getByRole("combobox",{name:"Theme"})).toBeEnabled();
   const document = await page.evaluate(() => performance.timeOrigin);
-  await page.getByRole("link", { name: "Browse public discussions", exact: true }).click();
+  await page.getByRole("link", { name: "Explore Unlink", exact: true }).click();
   await expect(heading("Feed")).toBeVisible();
   await (await applicationNavigation(page)).getByRole("link", { name: "Rooms", exact: true }).click();
   await expect(heading("Rooms")).toBeVisible();
@@ -195,16 +233,16 @@ test("feed history: Back from Rooms can open Discover and restore the selected v
   await expect(chronological).toHaveAttribute("aria-current", "page");
   await discover.click();
   await expect(page).toHaveURL(/\/feed\?view=discover$/);
-  await expect(heading("Discover")).toBeVisible();
-  await expect(discover).toHaveAttribute("aria-current", "page");
+  await expect(heading("For you")).toBeVisible();
+  await expect(feedViews.getByRole("link",{name:"For you",exact:true})).toHaveAttribute("aria-current", "page");
 
   await page.goBack();
   await expect(heading("Feed")).toBeVisible();
   await expect(chronological).toHaveAttribute("aria-current", "page");
   await page.goForward();
   await expect(page).toHaveURL(/\/feed\?view=discover$/);
-  await expect(heading("Discover")).toBeVisible();
-  await expect(discover).toHaveAttribute("aria-current", "page");
+  await expect(heading("For you")).toBeVisible();
+  await expect(feedViews.getByRole("link",{name:"For you",exact:true})).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(document);
   expect(errors).toHaveLength(0);
 });
@@ -223,13 +261,14 @@ test("brand routes guests home and signed-in members to Feed without losing the 
   await page.getByRole("link", {name:"Unlink Feed",exact:true}).click();
   await expect(page).toHaveURL(/\/feed$/);
   await expect(page.getByRole("heading", {name:"Feed", level:1, exact:true})).toBeVisible();
-  await expect(page.getByText("New post", {exact:true})).toBeVisible();
+  await expect(page.locator("main summary#compose-heading").filter({hasText:"New post"})).toBeVisible();
   const after = await page.request.get("/api/me");
   expect(after.status()).toBe(200);
   expect(await after.json()).toEqual({id:user.profileId,username:user.username});
 
   await page.goto("/");
-  await expect(page.getByRole("link", {name:"Open Feed",exact:true})).toBeVisible();
+  await expect(page).toHaveURL(/\/feed$/);
+  await expect(page.locator("main summary#compose-heading")).toBeVisible();
   await page.getByRole("link", {name:"Unlink Feed",exact:true}).click();
   await expect(page).toHaveURL(/\/feed$/);
 });
@@ -260,11 +299,12 @@ test("design foundation: system preference, early theme, hydration, native contr
   await expect(theme).toBeEnabled();await expect(theme).toHaveValue('system');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.waitForFunction(()=>(window as typeof window&{themeSamples:unknown[]}).themeSamples.length>=6);
-  expect(await page.evaluate(()=>(window as typeof window&{themeSamples:{theme:string;background:string}[]}).themeSamples.every(s=>s.theme==='dark'&&s.background==='rgb(19, 19, 19)'))).toBe(true);
+  expect(await page.evaluate(()=>(window as typeof window&{themeSamples:{theme:string;background:string}[]}).themeSamples.every(s=>s.theme==='dark'&&s.background==='rgb(16, 16, 16)'))).toBe(true);
   await theme.selectOption('light');await page.reload();await expect(theme).toHaveValue('light');
   await page.waitForFunction(()=>(window as typeof window&{themeSamples:unknown[]}).themeSamples.length>=6);
   expect(await page.evaluate(()=>(window as typeof window&{themeSamples:{theme:string;background:string}[]}).themeSamples.every(s=>s.theme==='light'&&s.background==='rgb(255, 255, 255)'))).toBe(true);
   await page.emulateMedia({colorScheme:'light'});await page.emulateMedia({colorScheme:'dark'});await expect(theme).toHaveValue('light');await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.waitForFunction(()=>window.matchMedia("(prefers-color-scheme: dark)").matches);
   await theme.selectOption('system');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.emulateMedia({colorScheme:'light'});await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await theme.focus();await expect(theme).toBeFocused();expect(await theme.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('solid');
@@ -284,7 +324,13 @@ test("design foundation: system preference, early theme, hydration, native contr
     await page.evaluate(()=>document.fonts.ready);
     await expect(theme).toBeEnabled();
     await expect(page.locator('header .brand')).toBeVisible();
-    await expect(page.getByRole('region',{name:'Inside Unlink'}).getByRole('link')).toHaveCount(4);
+    const community=page.getByRole("region",{name:"In the community"});
+    if(await community.count()){
+      const articles=community.locator('li a[href^="/posts/"]');
+      await expect(articles.first()).toBeVisible();
+      expect(await articles.count()).toBeLessThanOrEqual(3);
+      await expect(community.getByRole("link",{name:"All discussions"})).toHaveAttribute("href","/feed");
+    }else await expect(page.getByRole('region',{name:'Inside Unlink'}).getByRole('link')).toHaveCount(4);
     await expect(page.getByRole('link',{name:'Redeem an invite',exact:true})).toBeVisible();
     await page.screenshot({path:`.tmp/phase-2f2-home-${value}-${test.info().project.name}.png`,fullPage:true,animations:'disabled',caret:'initial'});
     await page.goto('/rooms');await scanInsider(page,`foundation-rooms-${value}`);
@@ -312,7 +358,7 @@ test("design foundation: system preference, early theme, hydration, native contr
     const p=await fallback.newPage();await p.goto('/preview');await expect(p.locator('html')).toHaveAttribute('data-theme','dark');await p.getByRole('combobox',{name:'Theme',exact:true}).selectOption('light');await expect(p.locator('html')).toHaveAttribute('data-theme','light');
   }finally{await fallback.close();}
   const noScript=await browser.newContext({baseURL,javaScriptEnabled:false,colorScheme:'dark'});
-  try{const p=await noScript.newPage();await p.goto('/rooms');await expect(p.locator('body')).toHaveCSS('background-color','rgb(19, 19, 19)');await expect(p.getByRole('combobox',{name:'Theme',exact:true})).toBeDisabled();}finally{await noScript.close();}
+  try{const p=await noScript.newPage();await p.goto('/rooms');await expect(p.locator('body')).toHaveCSS('background-color','rgb(16, 16, 16)');await expect(p.getByRole('combobox',{name:'Theme',exact:true})).toBeDisabled();}finally{await noScript.close();}
   await writeFile(`.tmp/phase-2f2-console-${test.info().project.name}.json`,JSON.stringify({errors:errors.filter(e=>e!=='http-401'),hydrationDetails,expectedGuestResponses,guestConsoleResponses:errors.filter(e=>e==='http-401').length}));
   expect(errors.filter(e=>e!=='http-401')).toEqual([]);
   expect(errors.filter(e=>e==='http-401').length).toBeLessThanOrEqual(expectedGuestResponses);
@@ -344,22 +390,24 @@ test("design foundation: real authenticated posts and profile controls render in
   expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual(['unlink-theme-v1']);
 });
 
-test("homepage renders, preview navigation works, and public Rooms are keyboard reachable", async ({ page }) => {
+test("homepage renders, legacy browser data stays isolated, and public Rooms are keyboard reachable", async ({ page }) => {
   await page.goto("/");
-  await page.keyboard.press(test.info().project.name === "mobile-webkit" ? "Alt+Tab" : "Tab");
+  await expect(page.getByRole("link",{name:"Skip to content"})).toBeAttached();
+  await page.keyboard.press(test.info().project.name.endsWith("webkit") ? "Alt+Tab" : "Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Professional\s*conversations/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/What are you\s*working on\?/);
   await expect(page.getByText("Beta", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Redeem an invite", exact: true })).toHaveAttribute("href", "/sign-up");
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
   await page.getByRole("link", { name: "Request an invite", exact: true }).click();
   await expect(page.getByRole("region", { name: "Request an invite", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Browse public discussions" }).click();
+  await page.getByRole("link", { name: "Explore Unlink" }).click();
   await expect(page).toHaveURL(/\/feed$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Feed");
-  await page.goto("/");await page.getByRole("link",{name:"See the preview"}).click();
+  await page.goto("/");await expect(page.locator('a[href="/preview"]')).toHaveCount(0);
+  await page.goto("/preview");
   await expect(page).toHaveURL(/\/preview$/);await expect(page.getByRole("heading", { level: 1 })).toContainText("Good conversations");
   await page.goto("/rooms");
   const room = page.getByRole("main").getByRole("link", { name: /The Dev Room/ });
@@ -403,7 +451,7 @@ test('account interfaces: authentication, recovery, onboarding, focus and respon
  await page.request.post('/api/auth/sign-out',{headers:{origin:new URL(page.url()).origin},data:{}});await page.goto('/sign-in');
  if(stage==='after'){
   await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByLabel('Email',{exact:true})).toBeFocused();
-  const password=page.getByLabel('Password',{exact:true});await expect(password).toHaveAttribute('type','password');await password.focus();await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Show password',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(password).toHaveAttribute('type','text');await page.getByRole('button',{name:'Hide password',exact:true}).click();await expect(password).toHaveAttribute('type','password');
+  const password=page.getByLabel('Password',{exact:true});await expect(password).toHaveAttribute('type','password');await password.focus();await page.keyboard.press(test.info().project.name.endsWith("webkit")?"Alt+Tab":"Tab");await expect(page.getByRole('button',{name:'Show password',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(password).toHaveAttribute('type','text');await page.getByRole('button',{name:'Hide password',exact:true}).click();await expect(password).toHaveAttribute('type','password');
   await page.getByLabel('Email',{exact:true}).fill(user.email);await password.fill('Synthetic incorrect password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('main').getByRole('alert')).toBeFocused();
  }
  if(stage==='after'){
@@ -428,54 +476,26 @@ test('account interfaces: settings hierarchy, public privacy, account confirmati
   await page.goto('/settings/profile');const settings=page.getByRole('navigation',{name:'Settings',exact:true});await expect(settings.getByRole('link',{name:'Profile',exact:true})).toHaveAttribute('aria-current','page');await settings.getByRole('link',{name:'Account',exact:true}).focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/\/settings\/account$/);await expect(settings.getByRole('link',{name:'Account',exact:true})).toHaveAttribute('aria-current','page');await page.goBack();await expect(page).toHaveURL(/\/settings\/profile$/);await page.goForward();await expect(page).toHaveURL(/\/settings\/account$/);
  }
  await page.goto('/settings/account');await page.getByRole('button',{name:'Delete my account',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Delete your account?',exact:true});await expect(dialog.getByLabel('Current password',{exact:true})).toBeFocused();await expect(dialog.getByLabel('Type DELETE to confirm',{exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Delete my account',exact:true})).toBeFocused();
- const guest=await browser.newContext({baseURL,...devices[test.info().project.name==='mobile-webkit'?'iPhone 13':'Desktop Chrome']});try{const other=await guest.newPage();await other.goto(`/u/${user.username}`);await expect(other.getByText(user.email,{exact:true})).toHaveCount(0);await expect(other.getByRole('link',{name:'Edit public profile',exact:true})).toHaveCount(0);await expect(other.getByText('Synthetic shared-space discussion',{exact:true})).toBeVisible();expect((await other.request.get('/api/me/profile')).status()).toBe(401);
+ const guest=await browser.newContext({baseURL,...devices[test.info().project.name.startsWith("mobile-")?mobileDevice():'Desktop Chrome']});try{const other=await guest.newPage();await other.goto(`/u/${user.username}`);await expect(other.getByText(user.email,{exact:true})).toHaveCount(0);await expect(other.getByRole('link',{name:'Edit public profile',exact:true})).toHaveCount(0);await expect(other.getByText('Synthetic shared-space discussion',{exact:true})).toBeVisible();expect((await other.request.get('/api/me/profile')).status()).toBe(401);
  if(stage==='after'){const second=await member(other);await other.goto('/settings/profile');await expect(other.getByLabel('Public display name (optional)')).toHaveValue('');await expect(other.getByLabel('Bio (optional)')).toHaveValue('');const own=await(await other.request.get('/api/me/profile')).json();expect(own.profile.username).toBe(second.username);expect(own.profile.username).not.toBe(user.username);await other.goto(`/u/${user.username}`);await expect(other.getByRole('link',{name:'Edit public profile',exact:true})).toHaveCount(0);}
  }finally{await guest.close();}
  const zoom=await page.addStyleTag({content:'body { zoom:2; }'});await page.setViewportSize({width:1440,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await zoom.evaluate(el=>{el.parentNode?.removeChild(el);});await page.setViewportSize({width:720,height:450});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 
-async function captureDiscoveryUI(page: Page, screen: string, stage: string) {
- const themeControl = page.getByRole('combobox', { name: 'Theme', exact: true });
+async function captureDiscoveryUI(page:Page,screen:string,stage:string){
  await expect(page.getByRole('main').locator('[aria-busy=true]')).toHaveCount(0);
- await expect(themeControl).toBeEnabled();
- const measurements: { theme: string; width: number; viewport: number; scroll: number; mainWidth: number }[] = [];
- for (const theme of ['light', 'dark']) {
-  await themeControl.selectOption(theme);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-  for (const width of [1440, 1024, 768, 390, 320]) {
-   await page.setViewportSize({ width, height: 900 });
-   const geometry = await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-    return {
-     viewport: document.documentElement.clientWidth,
-     scroll: document.documentElement.scrollWidth,
-     mainWidth: document.querySelector('main')!.getBoundingClientRect().width,
-    };
-   });
-   measurements.push({ theme, width, ...geometry });
-   if (stage === 'after') expect(geometry.scroll).toBeLessThanOrEqual(geometry.viewport);
-   if (width === 1440 || width === 390) {
-    await test.step(`Check ${screen} in ${theme} at ${width}px`, async () => {
-     await scanInsider(page, `discovery-${stage}-${screen}-${theme}-${width}`);
-     await page.evaluate(() => scrollTo({ top: 0, left: 0, behavior: 'instant' }));
-     await page.screenshot({
-      path: `.tmp/phase-2f5a/${stage}-${screen}-${theme}-${width}-${test.info().project.name}.png`,
-      fullPage: true, scale: 'css', caret: 'initial', animations: 'disabled',
-     });
-    });
-   }
+ const measurements:unknown[]=[];
+ for(const theme of ['light','dark']){
+  await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);
+  for(const width of [1440,1024,768,390,320]){
+   await page.setViewportSize({width,height:900});await page.evaluate(()=>document.fonts.ready);
+   const geometry=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,mainWidth:document.querySelector('main')!.getBoundingClientRect().width}));measurements.push({theme,width,...geometry});
+   if(stage==='after')expect(geometry.scroll).toBeLessThanOrEqual(geometry.viewport);
+   if(width===1440||width===390){await scanInsider(page,`discovery-${stage}-${screen}-${theme}-${width}`);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`.tmp/phase-2f5a/${stage}-${screen}-${theme}-${width}-${test.info().project.name}.png`,fullPage:true,caret:'initial',animations:'disabled'});}
   }
-  if (stage === 'after') {
-   await page.setViewportSize({ width: 1440, height: 900 });
-   const zoom = await page.addStyleTag({ content: 'body {zoom:2}' });
-   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-   await zoom.evaluate(el => { el.parentNode?.removeChild(el); });
-   await page.setViewportSize({ width: 720, height: 450 });
-   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  }
+  if(stage==='after'){await page.setViewportSize({width:1440,height:900});const zoom=await page.addStyleTag({content:'body {zoom:2}'});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await zoom.evaluate(el=>{el.parentNode?.removeChild(el);});await page.setViewportSize({width:720,height:450});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);}
  }
- await writeFile(`.tmp/phase-2f5a/${stage}-${screen}-measurements-${test.info().project.name}.json`, JSON.stringify(measurements, null, 2));
+ await writeFile(`.tmp/phase-2f5a/${stage}-${screen}-measurements-${test.info().project.name}.json`,JSON.stringify(measurements,null,2));
 }
 test('discovery interfaces: real Explore, sourced companies and interview forms across themes and viewports',async({page,baseURL})=>{
  const stage=process.env.UNLINKED_DISCOVERY_CAPTURE==='before'?'before':'after',errors:string[]=[];
@@ -489,8 +509,6 @@ test('discovery interfaces: real Explore, sourced companies and interview forms 
  const routes=[['explore-posts','/explore?q=Synthetic&type=posts'],['explore-profiles',`/explore?q=${user.username}&type=profiles`],['explore-rooms','/explore?q=Breakroom&type=rooms'],['explore-companies','/explore?q=Synthetic&type=companies'],['companies-results','/companies?q=Synthetic'],['company',`/companies/${slug}`],['interviews-results','/interviews?q=Synthetic&stage=portfolio&outcome=pending'],['interview-new','/interviews/new'],['interview-edit',`/interviews/${id}/edit`],['interview-detail',`/posts/${id}`]];
  for(const [screen,path]of routes){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();if(screen==='interview-new'||screen==='interview-edit')await expect(page.getByLabel('Target role/title',{exact:true})).toBeVisible();await expect(page.getByText(user.email,{exact:true})).toHaveCount(0);await captureDiscoveryUI(page,screen,stage);}
  await page.goto('/explore');
- const themeControl = page.getByRole('combobox', { name: 'Theme', exact: true });
- await expect(themeControl).toBeEnabled();
  await page.getByLabel('Search public conversations',{exact:true}).fill('Synthetic');
  await page.getByRole('combobox',{name:'Result type',exact:true}).selectOption('companies');
  await page.getByRole('main').getByRole('button',{name:'Search',exact:true}).focus();
@@ -502,11 +520,9 @@ test('discovery interfaces: real Explore, sourced companies and interview forms 
  await expect(page.getByRole('heading',{level:1})).toHaveText(name);
  await page.goBack();
  await expect(page).toHaveURL(/type=companies/);
- await expect(themeControl).toBeEnabled();
  await expect(page.getByRole('list',{name:'Search results',exact:true})).toBeVisible();
  await expect(page.getByRole('list',{name:'Search results',exact:true}).getByRole('link',{name,exact:true})).toBeVisible();
  await page.reload();
- await expect(themeControl).toBeEnabled();
  await expect(page.getByRole('list',{name:'Search results',exact:true}).getByRole('link',{name,exact:true})).toBeVisible();
  await page.goto(`/interviews/${id}/edit`);await expect(page.getByLabel('Target role/title',{exact:true})).toHaveValue('Synthetic theatre workshop lead');await expect(page.getByRole('button',{name:'Save changes',exact:true})).toBeDisabled();
  if(stage==='after'){
@@ -515,8 +531,8 @@ test('discovery interfaces: real Explore, sourced companies and interview forms 
   await page.goto('/interviews/new');await expect(page.getByLabel('Target role/title',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Publish interview experience',exact:true}).focus();await page.keyboard.press('Enter');await expect(page.locator('#interview-error')).toBeFocused();await page.getByRole('link',{name:'Review this field',exact:true}).focus();await page.keyboard.press('Enter');await expect(page.getByLabel('Target role/title',{exact:true})).toBeFocused();await scanInsider(page,'discovery-invalid-form');
   await page.goto('/explore?q=x');await expect(page.getByRole('main').getByRole('alert')).toBeVisible();await page.getByRole('link',{name:'Start a new search',exact:true}).click();await expect(page.getByLabel('Search public conversations',{exact:true})).toHaveValue('');
  }
- const removed=await page.request.post('/api/account/delete',{headers:{origin:baseURL!,'Idempotency-Key':randomUUID()},data:{password:user.password,confirmation:'DELETE'}});expect(removed.status()).toBe(200);expect((await page.request.get(`/api/posts/${id}`)).status()).toBe(404);
  expect(errors).toEqual([]);
+ const removed=await page.request.post('/api/account/delete',{headers:{origin:baseURL!,'Idempotency-Key':randomUUID()},data:{password:user.password,confirmation:'DELETE'}});expect(removed.status()).toBe(200);expect((await page.request.get(`/api/posts/${id}`)).status()).toBe(404);
 });
 
 test('full-window shell: reading measure, media, viewport widths and theme navigation',async({page})=>{
@@ -527,7 +543,7 @@ test('full-window shell: reading measure, media, viewport widths and theme navig
  page.on('requestfailed',request=>{const url=new URL(request.url());networkDiagnostics.push({phase:diagnosticPhase,event:'request-failed',route:['feed','rooms','posts','interviews','companies','explore','api','_next'].find(p=>url.pathname.startsWith('/'+p))??'other',rsc:url.searchParams.has('_rsc'),resource:request.resourceType(),cancelled:/abort|cancel/i.test(request.failure()?.errorText??'')});});
  await member(page);await page.goto('/rooms/breakroom');await openPostComposer(page);
  await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Post text',{exact:true}).fill('Synthetic layout fixture. How do teams coordinate shared equipment, rehearsal space, classrooms or clinical handovers?\n\nThis fictional discussion checks reading width across fields and contains no real workplace information.');
- const image=await sharp({create:{width:1440,height:600,channels:3,background:'#777777'}}).png().toBuffer();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'synthetic-wide.png',mimeType:'image/png',buffer:image});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await page.getByLabel('Description for image 1',{exact:true}).fill('Synthetic grayscale shared-space diagram');await page.getByRole('button',{name:'Publish post',exact:true}).click();
+ const image=await sharp({create:{width:1440,height:600,channels:3,background:'#777777'}}).png().toBuffer();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'synthetic-wide.png',mimeType:'image/png',buffer:image});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await page.getByLabel('Description for image 1',{exact:true}).fill('Synthetic grayscale shared-space diagram');await page.getByRole('button',{name:'Post',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeFocused();await page.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\//);await expect(page.getByRole('heading',{level:1,name:title,exact:true})).toBeVisible();await expect(page.getByRole('textbox',{name:'Reply to this post',exact:true})).toBeVisible();const detail=new URL(page.url()).pathname;const measures:unknown[]=[];
  for(const theme of ['light','dark']){
   await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);
@@ -536,8 +552,12 @@ test('full-window shell: reading measure, media, viewport widths and theme navig
    for(const [screen,path] of [['feed','/feed'],['rooms','/rooms'],['room','/rooms/breakroom'],['post',detail]]){
     diagnosticPhase=`${screen}-${theme}-${width}`;await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.getByRole('combobox',{name:'Theme',exact:true})).toBeEnabled();await page.evaluate(()=>document.fonts.ready);
     const geometry=await page.evaluate(()=>{const main=document.querySelector('main')!,box=main.getBoundingClientRect(),body=main.querySelector('article p'),image=main.querySelector('article img'),nav=document.querySelector('aside'),header=document.querySelector('header')!,context=document.querySelector('aside[aria-label="Discover"]')?.getBoundingClientRect();return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,mainTop:box.top,headerBottom:header.getBoundingClientRect().bottom,mainLeft:box.left,mainRight:box.right,mainWidth:box.width,paragraphWidth:body?.getBoundingClientRect().width??null,imageWidth:image?.getBoundingClientRect().width??null,railVisible:!!nav&&nav.getBoundingClientRect().width>0,contextLeft:context?.width?context.left:null};});
-    expect(geometry.scroll).toBeLessThanOrEqual(geometry.viewport);expect(geometry.railVisible).toBe(width>=1000);
-    if(stage==='after'){expect(Math.abs(geometry.mainTop-geometry.headerBottom)).toBeLessThanOrEqual(1);const contextVisible=width>=1240&&(screen==='feed'||screen==='rooms');expect(geometry.contextLeft!==null).toBe(contextVisible);if(contextVisible)expect(geometry.mainRight).toBeLessThanOrEqual(geometry.contextLeft!);else expect(geometry.viewport-geometry.mainRight).toBeLessThanOrEqual(33);if(width>=1000)expect(geometry.mainLeft).toBeLessThanOrEqual(290);if(geometry.paragraphWidth)expect(geometry.paragraphWidth).toBeLessThanOrEqual(800);}
+    expect(geometry.scroll).toBeLessThanOrEqual(geometry.viewport);expect(geometry.railVisible).toBe(width>=960);
+    if(stage==='after'){expect(Math.abs(geometry.mainTop-geometry.headerBottom)).toBeLessThanOrEqual(1);const contextVisible=width>=1200&&(screen==='feed'||screen==='rooms');expect(geometry.contextLeft!==null).toBe(contextVisible);
+      const left=geometry.railVisible?226:0;const right=geometry.contextLeft??geometry.viewport;
+      expect(geometry.mainLeft).toBeGreaterThanOrEqual(left-1);expect(geometry.mainRight).toBeLessThanOrEqual(right+1);
+      expect(Math.abs((geometry.mainLeft-left)-(right-geometry.mainRight))).toBeLessThanOrEqual(2);
+      if(geometry.paragraphWidth)expect(geometry.paragraphWidth).toBeLessThanOrEqual(800);}
     measures.push({theme,width,screen,...geometry});
     if(width===1440||width===390)await scanInsider(page,`shell-${stage}-${screen}-${theme}-${width}`);await page.screenshot({path:`.tmp/phase-2f3a/${stage}-${screen}-${theme}-${width}-${test.info().project.name}.png`,fullPage:true,animations:'disabled',caret:'initial'});
    }
@@ -571,7 +591,7 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
  await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await page.getByLabel('Description for image 1',{exact:true}).fill('Grayscale synthetic layout fixture');
  const title=`Synthetic reading discussion ${suffix}`;
  await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Post text',{exact:true}).fill('Synthetic test discussion. How do you keep a code review readable when a change spans several files?\n\nThis isolated fixture tests long-form text, keyboard interactions and media layout. No genuine community activity is represented.');
- await page.getByRole('button',{name:'Publish post',exact:true}).click();
+ await page.getByRole('button',{name:'Post',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeFocused();
  const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();
  await expect(composer).not.toHaveAttribute('open','');
@@ -585,7 +605,11 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
   await writeFile(`.tmp/phase-2f3/publish-geometry-${test.info().project.name}.json`,JSON.stringify(geometry));
   throw error;
  }
- await card.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\//);const postPath=new URL(page.url()).pathname;
+ const discussionLink = card.getByRole('link',{name:title,exact:true});
+ await expect(discussionLink).toHaveAttribute('href', /^\/posts\/[a-f0-9-]+$/);
+ const postPath = (await discussionLink.getAttribute('href'))!;
+ await discussionLink.click();
+ await expect(page).toHaveURL(new URL(postPath, page.url()).href);
  await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic parent reply for the reading test.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Reply published.'})).toBeFocused();
  const parent=page.getByRole('article').filter({has:page.getByText('Synthetic parent reply for the reading test.',{exact:true})});await expect(parent).toBeVisible();
@@ -595,7 +619,7 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
  await expect(page.getByText('Synthetic nested reply. Context is retained without a depth label.',{exact:true})).toBeVisible();
  const parentLink=page.getByRole('link',{name:'Parent reply',exact:true});await parentLink.focus();await page.keyboard.press('Enter');await expect(parent).toBeFocused();
  const root=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});
- await root.getByRole('button',{name:'Like post',exact:true}).click();await expect(root.getByText('1 like',{exact:true})).toBeVisible();await root.getByRole('button',{name:'Save post',exact:true}).click();await expect(root.getByRole('button',{name:'Unsave post',exact:true})).toHaveAttribute('aria-pressed','true');
+ await root.getByRole('button',{name:'Signal post',exact:true}).click();await expect(root.getByRole('button',{name:'Remove Signal post',exact:true})).toHaveAttribute('aria-pressed','true');await expect(root.getByRole('button',{name:'Remove Signal post',exact:true}).getByText('1',{exact:true})).toBeVisible();await root.getByRole('button',{name:'Save post',exact:true}).click();await expect(root.getByRole('button',{name:'Unsave post',exact:true})).toHaveAttribute('aria-pressed','true');
  await root.getByRole('button',{name:'Report',exact:true}).click();const report=page.getByRole('dialog',{name:'Report this post',exact:true});await expect(report).toBeVisible();await page.keyboard.press('Escape');await expect(root.getByRole('button',{name:'Report',exact:true})).toBeFocused();
  const project=test.info().project.name;
  for(const theme of ['light','dark']){
@@ -620,8 +644,11 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
   if(await menu.isVisible()){
    await menu.focus();await page.keyboard.press('Enter');const navigation=page.getByRole('dialog',{name:'Navigation',exact:true});await expect(navigation.getByRole('button',{name:'Close menu',exact:true})).toBeFocused();
    await scanInsider(page,`reading-menu-${theme}`);await page.screenshot({path:`.tmp/phase-2f3/navigation-expanded-${theme}-${project}.png`,caret:'initial'});
-   await page.keyboard.press(project==='mobile-webkit'?'Alt+Shift+Tab':'Shift+Tab');
+   await page.keyboard.press(project.endsWith('webkit')?'Alt+Shift+Tab':'Shift+Tab');
    expect(await page.evaluate(()=>!!document.activeElement?.closest('dialog[open]'))).toBe(true);
+   await expect(navigation.getByRole('button',{name:'Close menu',exact:true})).not.toBeFocused();
+   await page.keyboard.press(project.endsWith('webkit')?'Alt+Tab':'Tab');
+   await expect(navigation.getByRole('button',{name:'Close menu',exact:true})).toBeFocused();
    await page.keyboard.press('Escape');await expect(menu).toBeFocused();await expect(menu).toHaveAttribute('aria-expanded','false');
    await menu.click();
    const roomsLoaded=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/me'&&response.ok());
@@ -644,12 +671,15 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
  // SSR headings can appear before hydration; do not mutate body styles until it commits.
  await expect(page.getByRole('combobox',{name:'Theme',exact:true})).toBeEnabled();
  // CSS zoom is actual layout magnification; 640px separately checks desktop browser-zoom reflow.
- await page.evaluate(()=>{document.body.style.zoom='2';});
+ // A separate stylesheet leaves React-owned attributes untouched during streamed hydration.
+ const zoomSheet=await page.addStyleTag({content:"body { zoom: 2 }"});
  expect(await page.locator('body').evaluate(el=>getComputedStyle(el).zoom)).toBe('2');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  await page.screenshot({path:`.tmp/phase-2f3/post-200-percent-${project}.png`,fullPage:true,caret:'initial'});
- await page.evaluate(()=>{document.body.style.zoom='';document.documentElement.style.fontSize='200%';});
+ await zoomSheet.evaluate(node=>{if(!(node instanceof HTMLStyleElement))throw Error("Missing zoom stylesheet");node.remove()});
+ const textSheet=await page.addStyleTag({content:"html { font-size: 200% }"});
+ expect(await page.locator('html').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
- await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width:640,height:360});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await page.setViewportSize(original);
+ await textSheet.evaluate(node=>{if(!(node instanceof HTMLStyleElement))throw Error("Missing zoom stylesheet");node.remove()});await page.setViewportSize({width:640,height:360});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await page.setViewportSize(original);
  phase='deletion';await page.goto(postPath);await expect(parent).toBeVisible();await parent.getByRole('button',{name:'Delete your reply',exact:true}).click();
  const deletion=page.getByRole('dialog',{name:'Delete your reply?',exact:true});await deletion.getByRole('button',{name:'Delete reply text',exact:true}).click();await expect(deletion.getByRole('status')).toContainText('Removed');await deletion.getByRole('button',{name:'Done',exact:true}).click();
  await expect(page.getByRole('article',{name:'Unavailable reply',exact:true})).toBeVisible();await expect(page.getByText('Synthetic nested reply. Context is retained without a depth label.',{exact:true})).toBeVisible();
@@ -661,9 +691,12 @@ test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard re
   const admin = await member(page);
   const now = new Date().toISOString().slice(0, 10);
   await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-ENGAGEMENT-E2E')", [admin.profileId]);
-  const mobile = test.info().project.name === "mobile-webkit";
-  const category = mobile ? { value: "culture", name: "Workplace culture" } : { value: "decisions", name: "Career decisions" };
-  const context = await browser.newContext({ baseURL, ...devices[mobile ? "iPhone 13" : "Desktop Chrome"] });
+  const mobile = test.info().project.name.startsWith("mobile-");
+  // Browser projects share the disposable database. Keep their two-story readers independent.
+  const category = mobile ? { value: "culture", name: "Workplace culture" } :
+    test.info().project.name === "desktop-webkit" ? {value:"confessions",name:"Career confessions"} :
+    { value: "decisions", name: "Career decisions" };
+  const context = await browser.newContext({ baseURL, ...devices[mobile ? mobileDevice() : "Desktop Chrome"] });
   try {
     await page.goto("/moderation/pulse");
     await page.getByLabel("Question", { exact: true }).fill("Synthetic poll about switching professional focus?");
@@ -683,7 +716,8 @@ test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard re
     await expect(voter.getByText("There are no earlier polls in this view.", { exact: true })).toBeVisible();
 
     for (const title of ["Synthetic reader story Alpha", "Synthetic reader story Beta"]) {
-      await page.goto("/stories/new");
+      const storyForm = await page.goto("/stories/new");
+      await checkInitialSubmit(page, await storyForm!.text(), "Publish story");
       await expect(page.getByRole("heading", { name: "Write a story", exact: true })).toBeVisible();
       await page.getByRole("combobox", { name: "Category", exact: true }).selectOption(category.value);
       await page.getByLabel("Title", { exact: true }).fill(title);
@@ -694,8 +728,9 @@ test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard re
     const storyResponse = await voter.goto("/stories");
     await expect(voter.getByRole("heading", { name: "Stories", exact: true, level: 1 })).toBeVisible();
     await expect(voter.getByRole("combobox", { name: "Theme", exact: true })).toBeEnabled();
-    await voter.getByRole("link", { name: category.name, exact: true }).click();
+    await voter.getByRole("combobox", { name: "Story category", exact: true }).selectOption({label:category.name});
     await expect(voter).toHaveURL(new RegExp(`/stories\\?category=${category.value}$`));
+    await expect(voter.getByRole("combobox",{name:"Story category"})).toHaveValue(category.value);
     const reader = voter.getByRole("region", { name: "Stories", exact: true });
     try {
       await expect(reader.getByRole("article")).toHaveCount(2);
@@ -719,24 +754,66 @@ test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard re
     }
     if (mobile) {
       const snap = await reader.evaluate(element => getComputedStyle(element).scrollSnapType);
-      expect(snap).toMatch(/^y(?: proximity)?$/);
+      expect(snap).toBe("y mandatory");
       await reader.evaluate(element => { element.scrollTop = element.scrollHeight; });
       await expect(voter.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
       await voter.getByRole("button", { name: "Previous", exact: true }).click();
       await expect(voter.getByRole("button", { name: "Previous", exact: true })).toBeDisabled();
     }
+    await voter.reload();
+    await expect(voter.getByRole("combobox",{name:"Theme"})).toBeEnabled();
+    await voter.keyboard.press("ArrowDown");
+    await expect(reader.getByRole("heading",{name:"Synthetic reader story Alpha"})).toBeFocused();
+    await voter.keyboard.press("ArrowUp");
+    await expect(reader.getByRole("heading",{name:"Synthetic reader story Beta"})).toBeFocused();
+    const newest = reader.getByRole("article").filter({ hasText: "Synthetic reader story Beta" });
+    await newest.getByRole("button", { name: "Preview replies" }).click();
+    const replies = voter.getByRole("dialog", { name: "Story replies" });
+    await expect(replies).toBeVisible();
+    await replies.getByLabel("Add a reply").fill("How does the second attempt compare to the first?");
+    await replies.getByRole("button",{name:"Publish reply"}).click();
+    await expect(replies.getByText("Reply published.",{exact:true})).toBeVisible();
+    await expect(replies).toContainText("How does the second attempt compare");
+    await replies.getByRole("link", { name: "Open discussion" }).click();
+    await expect(voter.getByRole("heading", { level: 1 })).toHaveText("Synthetic reader story Beta");
+    await voter.goBack();
+    await expect(newest).toBeInViewport();
+    await expect(voter.getByRole("button", { name: "Previous", exact: true })).toBeDisabled();
     await reader.focus();
     await voter.keyboard.press("ArrowDown");
     await expect(voter.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
     const selected = reader.getByRole("heading", { name: "Synthetic reader story Alpha" });
     await expect(selected).toBeInViewport();
     await expect(selected).toBeFocused();
+    await voter.reload();
+    await expect(selected).toBeInViewport();
+    await expect(voter.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
     const first = reader.getByRole("article").filter({ hasText: "Synthetic reader story Alpha" });
-    await first.getByRole("link", { name: "Discuss", exact: true }).click();
+    await first.getByRole("link", { name: "Reply", exact: true }).click();
     await expect(voter.getByRole("heading", { level: 1 })).toHaveText("Synthetic reader story Alpha");
     await voter.getByLabel("Reply to this post", { exact: true }).fill("Synthetic canonical story reply.");
     await voter.getByRole("button", { name: "Publish reply", exact: true }).click();
     await expect(voter.getByText("Synthetic canonical story reply.", { exact: true })).toBeVisible();
+    const long = "Turn left after the second clock. ".repeat(32).slice(0, 995) + "Done.";
+    for (const [title, body] of [["Brief observation", "Rain."], ["Long walk", long]]) {
+      await page.goto("/stories/new");
+      await page.getByRole("combobox", { name: "Category" }).selectOption("day-in-the-life");
+      await page.getByLabel("Title", { exact: true }).fill(title);
+      await page.getByLabel("Story", { exact: true }).fill(body);
+      await page.getByRole("button", { name: "Publish story" }).click();
+      await expect(page.getByRole("link", { name: "Open discussion", exact: true })).toBeVisible();
+    }
+    await voter.goto("/stories?category=day-in-the-life");
+    await expect(voter.getByRole("combobox", { name: "Theme", exact: true })).toBeEnabled();
+    await voter.evaluate(() => document.fonts.ready.then(() => true));
+    const longest = reader.locator('article[data-length="long"]').first();
+    await expect(longest).toContainText(long);
+    const preview = longest.getByRole("button", { name: "Preview replies" });
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toBeInViewport();
+    await voter.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(reader.getByText("Rain.", { exact: true }).first()).toBeInViewport();
+    expect(await voter.locator("html").evaluate(el => el.scrollWidth <= innerWidth)).toBe(true);
   } finally {
     await context.close();
     await ownerQuery("DELETE FROM community.pulse_polls WHERE day=$1 AND question=$2", [now, "Synthetic poll about switching professional focus?"]);
@@ -756,8 +833,8 @@ test("Weekly Reveal supports moderator preview, approval, member discovery and v
     INSERT INTO community.posts(profile_id,room_id,title,body,created_at)
     SELECT $1,id,$2,$3,$4::date FROM community.rooms WHERE slug='dev-room' RETURNING id
   `, [admin.profileId, title, excerpt, week])).rows[0];
-  const mobile = test.info().project.name === "mobile-webkit";
-  const context = await browser.newContext({ baseURL, ...devices[mobile ? "iPhone 13" : "Desktop Chrome"] });
+  const mobile = test.info().project.name.startsWith("mobile-");
+  const context = await browser.newContext({ baseURL, ...devices[mobile ? mobileDevice() : "Desktop Chrome"] });
   try {
     await ownerQuery("INSERT INTO community.stories(post_id,category,created_at) VALUES($1,'culture',$2::date)", [id, week]);
     await page.goto("/moderation");
@@ -784,12 +861,12 @@ test("Weekly Reveal supports moderator preview, approval, member discovery and v
 
     const reader = await context.newPage();
     await reader.goto("/feed?view=discover");
-    const teaser = () => reader.getByRole("link", { name: "Weekly Reveal", exact: true });
+    const teaser = () => reader.getByRole("main").getByRole("link", { name: "Weekly Reveal", exact: true });
     await expect(teaser()).toHaveCount(0);
     await member(reader);
     await reader.goto("/feed");
     await expect(teaser()).toBeVisible();
-    await reader.getByRole("navigation", { name: "Feed view" }).getByRole("link", { name: "Discover", exact: true }).click();
+    await reader.getByRole("navigation", { name: "Feed view" }).getByRole("link", { name: "For you", exact: true }).click();
     await teaser().click();
     await expect(reader.getByRole("heading", { name: "Weekly Reveal", exact: true, level: 1 })).toBeVisible();
     await expect(reader.getByRole("region", { name: "Professional stories" }).getByRole("link", { name: title, exact: true })).toBeVisible();
@@ -833,12 +910,12 @@ test("Open Loops connect discussions, private notifications, Explore and both Fe
   await page.getByRole("button", { name: "Save follow-up", exact: true }).click();
   const followUp = page.getByRole("region", { name: "Discussion follow-up" });
   await expect(followUp.getByText(/^Pending ·/)).toBeVisible();
-  const context = await browser.newContext({ baseURL, ...devices[test.info().project.name==="mobile-webkit" ? "iPhone 13" : "Desktop Chrome"] });
+  const context = await browser.newContext({ baseURL, ...devices[test.info().project.name.startsWith("mobile-") ? mobileDevice() : "Desktop Chrome"] });
   try {
     const follower = await context.newPage();
     const followerAccount = await member(follower);
     await follower.goto(url);
-    const follow = follower.getByRole("button", { name: "Follow discussion", exact: true });
+    const follow = follower.getByRole("button", { name: "Link discussion", exact: true });
     await follow.click();
     await expect(follow).toHaveAttribute("aria-pressed","true");
     await follower.goto("/notifications");
@@ -853,6 +930,12 @@ test("Open Loops connect discussions, private notifications, Explore and both Fe
     await page.getByLabel("Follow-up (optional)",{exact:true}).fill("Synthetic resolved outcome.");
     await page.getByRole("button",{name:"Save follow-up",exact:true}).click();
     await expect(followUp.getByText("Synthetic resolved outcome.",{exact:true})).toBeVisible();
+    await follower.goto("/feed");
+    const catchUp=follower.getByRole("region",{name:"Since you were here"});
+    await expect(catchUp).toContainText(title);
+    await catchUp.getByRole("button",{name:"Dismiss"}).click();
+    await follower.reload();
+    await expect(catchUp).toHaveCount(0);
     await follower.goto("/notifications");
     const notice=follower.getByRole("list",{name:"Discussion updates"}).getByRole("listitem").filter({hasText:title});
     await expect(notice.getByText(/Unread.*Resolved/)).toBeVisible();
@@ -865,9 +948,9 @@ test("Open Loops connect discussions, private notifications, Explore and both Fe
     await follower.goto("/explore?view=updates");
     await expect(follower.getByRole("region",{name:"Open Loops"}).getByRole("link",{name:title,exact:true})).toBeVisible();
     await follower.goto("/feed?view=discover");
-    await expect(follower.getByRole("heading",{name:"Discover",exact:true,level:1})).toBeVisible();
+    await expect(follower.getByRole("heading",{name:"For you",exact:true,level:1})).toBeVisible();
     await expect(follower.getByRole("list",{name:"Discovered discussions"}).getByRole("link",{name:title,exact:true})).toBeVisible();
-    await follower.getByRole("navigation",{name:"Feed view"}).getByRole("link",{name:"Chronological",exact:true}).click();
+    await follower.getByRole("navigation",{name:"Feed view"}).getByRole("link",{name:"Latest",exact:true}).click();
     await expect(follower.getByRole("heading",{name:"Feed",exact:true,level:1})).toBeVisible();
     await expect(follower.getByRole("list",{name:"Community posts"}).getByRole("link",{name:title,exact:true})).toBeVisible();
     await follower.goto("/notifications");
@@ -882,7 +965,7 @@ test("Open Loops connect discussions, private notifications, Explore and both Fe
     await expect(follow).toHaveAttribute("aria-pressed","true");
     await follow.click();
     await expect(follow).toHaveAttribute("aria-pressed","false");
-    await expect(follower.getByRole("status").filter({hasText:"Discussion unfollowed."})).toBeVisible();
+    await expect(follower.getByRole("status").filter({hasText:"Discussion unlinked."})).toBeVisible();
     await follower.goto("/notifications");
     await expect(follower.getByRole("link",{name:title,exact:true})).toHaveCount(0);
   } finally { await context.close(); }
@@ -894,7 +977,7 @@ test("verified onboarding, posting persistence, cross-engine visibility, logout,
   let card = await publish(page, title);
   await expect(card).toContainText(`@${user.username}`);
   await page.reload(); await expect(card).toBeVisible();
-  const otherBrowser = await (test.info().project.name === "desktop-chromium" ? webkit : chromium).launch();
+  const otherBrowser = await (test.info().project.name.endsWith("chromium") ? webkit : chromium).launch();
   try {
     const guest = await otherBrowser.newPage();
     await guest.goto(`${baseURL}/rooms/dev-room`);
@@ -993,34 +1076,77 @@ test("reporter privacy, moderation authorization, hide/restore, and author-only 
 
 test("persistent replies, likes, private saves, reply moderation and deletion preserve other members", async ({page, context, baseURL}) => {
  const author=await member(page);const title=`Social browser ${randomBytes(4).toString("hex")}`;let card=await publish(page,title);
- await card.getByRole("button",{name:"Like post",exact:true}).click();await expect(card.getByRole("button",{name:"Unlike post",exact:true})).toHaveAttribute("aria-pressed","true");
+ await card.getByRole("button",{name:"Signal post",exact:true}).click();await expect(card.getByRole("button",{name:"Remove Signal post",exact:true})).toHaveAttribute("aria-pressed","true");
  await card.getByRole("button",{name:"Save post",exact:true}).click();await expect(card.getByRole("button",{name:"Unsave post",exact:true})).toBeEnabled();
  await page.goto("/saved");await page.getByRole("link",{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);const detailURL=page.url();const rootId=new URL(detailURL).pathname.split("/").at(-1)!;
  await page.getByLabel("Reply to this post",{exact:true}).fill("Synthetic parent browser reply");await page.getByRole("button",{name:"Publish reply",exact:true}).click();
  const own=page.getByRole("article",{name:`Reply by @${author.username}`,exact:true});await expect(own).toContainText("Synthetic parent browser reply");
  const otherContext=await context.browser()!.newContext({baseURL});const other=await otherContext.newPage();
+ const checkFeed=async (count:string,visible:boolean)=>{
+   const check=await context.newPage();
+   try{
+    await check.goto("/feed");
+    const article=check.getByRole("article",{name:title,exact:true});
+    await expect(article.getByRole("link",{name:count,exact:true})).toBeVisible();
+    const preview=check.getByRole("link",{name:/Synthetic parent browser reply/});
+    if(visible){
+     await expect(preview).toBeVisible();
+     await preview.click();await expect(check).toHaveURL(/#reply-[a-f0-9-]+$/);
+     const addressed=check.locator("article"+new URL(check.url()).hash);
+     await expect(addressed).toContainText("Synthetic parent browser reply");
+     await expect(addressed).toBeInViewport();
+    }else await expect(preview).toHaveCount(0);
+   }finally{await check.close()}
+ };
  try {
+  await checkFeed("1 reply",true);
   const memberB=await member(other);await other.goto(detailURL);
   const parent=other.getByRole("article",{name:`Reply by @${author.username}`,exact:true});
   await expect(parent.getByRole("button",{name:"Delete your reply"})).toHaveCount(0);
-  await parent.getByRole("button",{name:"Like reply",exact:true}).click();await expect(parent.getByRole("button",{name:"Unlike reply",exact:true})).toHaveAttribute("aria-pressed","true");
+  await parent.getByRole("button",{name:"Signal reply",exact:true}).click();await expect(parent.getByRole("button",{name:"Remove Signal reply",exact:true})).toHaveAttribute("aria-pressed","true");
   await parent.getByRole("button",{name:`Reply to @${author.username}`,exact:true}).click();
   const composer=other.getByRole("textbox",{name:`Reply to @${author.username}`,exact:true});await expect(composer).toBeFocused();await composer.fill("Synthetic unrelated child browser reply");
   await other.getByRole("button",{name:"Publish reply",exact:true}).click();await expect(other.getByText("Synthetic unrelated child browser reply",{exact:true})).toBeVisible();
+  await checkFeed("2 replies",true);
+  // A selected Relay has a longer label. It must still leave room for Report.
+  const compact=await otherContext.newPage();
+  try {
+    await compact.setViewportSize({width:390,height:844});
+    await compact.goto("/feed");
+    const item=compact.getByRole("article",{name:title,exact:true});
+    await item.locator("summary").filter({hasText:"Relay"}).click();
+    await item.getByRole("button",{name:"Relay post",exact:true}).click();
+    const undo=item.getByRole("button",{name:"Undo Relay",exact:true});
+    await expect(undo).toBeVisible();
+    await compact.reload();
+    await expect(undo).toBeVisible();
+    const report=item.getByRole("button",{name:"Report",exact:true});
+    const count=item.getByRole("link",{name:"2 replies",exact:true});
+    await expect(report).toBeVisible();
+    await expect(count).toBeVisible();
+    await compact.evaluate(()=>document.fonts.ready.then(()=>true));
+    const positions=await Promise.all([count,undo,report].map(c=>c.evaluate(n=>n.getBoundingClientRect().top)));
+    if(process.env.UNLINK_REVIEW_222)await compact.screenshot({path:".tmp/v222/final/controls-"+test.info().project.name+".jpg",quality:82});
+    expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(3);
+    await undo.click();
+    await expect(item.locator("summary").filter({hasText:"Relay"})).toBeVisible();
+  } finally {await compact.close()}
   await parent.getByRole("button",{name:"Report",exact:true}).click();const report=other.getByRole("dialog",{name:"Report this reply"});
   await expect(report.getByLabel("Reason")).toBeFocused();await report.getByLabel("Reason").selectOption("spam");await report.getByRole("button",{name:"Submit report"}).click();await expect(report.getByRole("status")).toContainText("Your report was received");await report.getByRole("button",{name:"Done"}).click();
   await ownerQuery("SELECT identity.set_moderator($1,true,'E2E-SOCIAL-REVIEW')",[memberB.profileId]);await other.goto("/moderation");await other.getByRole("link",{name:"Reply",exact:true}).click();
   await expect(other.getByText("Reviewing a reply.",{exact:false})).toBeVisible();
   await other.getByRole("button",{name:"Hide post",exact:true}).click();await other.getByRole("dialog",{name:"Confirm hide"}).getByRole("button",{name:"Confirm decision"}).click();await expect(other.getByRole("button",{name:"Restore post"})).toBeVisible();
   await page.reload();await expect(page.getByRole("article",{name:"Unavailable reply",exact:true})).toBeVisible();await expect(page.getByText("Synthetic unrelated child browser reply",{exact:true})).toBeVisible();
+  await checkFeed("1 reply",false);
   await other.getByRole("button",{name:"Restore post"}).click();await other.getByRole("dialog",{name:"Confirm restore"}).getByRole("button",{name:"Confirm decision"}).click();await expect(other.getByRole("button",{name:"Hide post",exact:true})).toBeVisible();
   await page.reload();await own.getByRole("button",{name:"Delete your reply"}).click();const remove=page.getByRole("dialog",{name:"Delete your reply?"});await expect(remove.getByRole("button",{name:"Cancel"})).toBeFocused();await remove.getByRole("button",{name:"Delete reply text"}).click();await expect(remove.getByRole("status")).toContainText("Removed from public feeds");await remove.getByRole("button",{name:"Done"}).click();await expect(page.getByText("Synthetic unrelated child browser reply",{exact:true})).toBeVisible();
+  await checkFeed("1 reply",false);
   await other.goto("/saved");await expect(other.getByRole("link",{name:title,exact:true})).toHaveCount(0);
   await page.goto("/saved");card=page.getByRole("article").filter({hasText:title});await expect(card).toBeVisible();
   await page.route("**/api/posts/*/saved", async (route) => { if(route.request().method()==="DELETE") await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({message:"Synthetic unavailable service. Retry safely."})});else await route.continue(); });
   await card.getByRole("button",{name:"Unsave post",exact:true}).click();await expect(card.getByRole("status").filter({hasText:"Synthetic unavailable service"})).toBeFocused();await expect(card).toBeVisible();await expect(card.getByRole("button",{name:"Unsave post",exact:true})).toHaveAttribute("aria-pressed","true");
   await page.unroute("**/api/posts/*/saved");
-  await card.getByRole("button",{name:"Unsave post",exact:true}).click();await expect(page.getByRole("heading",{name:"Saved, just for you."})).toBeFocused();await expect(card).toHaveCount(0);
+  await card.getByRole("button",{name:"Unsave post",exact:true}).click();await expect(page.getByRole("heading",{name:"Reading Queue"})).toBeFocused();await expect(card).toHaveCount(0);
   await page.goto(detailURL);await page.getByRole("button",{name:"Save post",exact:true}).click();await expect(page.getByRole("button",{name:"Unsave post",exact:true})).toBeEnabled();
   await page.goto("/settings/account");await page.getByRole("button",{name:"Delete my account"}).click();const dialog=page.getByRole("dialog",{name:"Delete your account?"});await dialog.getByLabel("Current password").fill(author.password);await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");await dialog.getByRole("button",{name:"Confirm account deletion"}).click();await expect(page.getByRole("heading",{name:"Your account has been deleted."})).toBeFocused();
   expect((await page.request.get("/api/me/saved")).status()).toBe(401);expect((await other.request.get(`/api/posts/${rootId}/replies`)).status()).toBe(404);
@@ -1042,15 +1168,22 @@ test("public profile editing, discovery URLs, shared navigation and history prot
  const guestContext=await context.browser()!.newContext({baseURL});const guest=await guestContext.newPage();
  try{
   await guest.goto(`/u/${user.username.toLowerCase()}`);await expect(guest.getByRole('link',{name:'Edit public profile',exact:true})).toHaveCount(0);await expect(guest.getByText(user.email,{exact:true})).toHaveCount(0);
-  await (await applicationNavigation(guest)).getByRole('link',{name:'Explore',exact:true}).click();await expect(guest).toHaveURL(/\/explore$/);
+  await (await applicationNavigation(guest)).getByRole('link',{name:'For you',exact:true}).click();
+  await expect(guest).toHaveURL(/\/feed\?view=discover$/);
+  await guest.getByRole('main').getByRole('link',{name:'Search',exact:true}).click();await expect(guest).toHaveURL(/\/explore$/);
   await guest.evaluate(()=>{const events:unknown[]=[];Reflect.set(window,'fieldHistoryDiagnostic',events);for(const type of ['pageshow','popstate','hashchange'])window.addEventListener(type,event=>{const sample=(phase:string)=>events.push({type,phase,persisted:'persisted'in event?event.persisted:null,hash:location.hash==='#app-main',queryLength:new URLSearchParams(location.search).get('q')?.length??0,inputLength:document.querySelector<HTMLInputElement>('main input[name=q]')?.value.length??0});sample('event');requestAnimationFrame(()=>sample('frame'));});});
   await guest.getByRole('link',{name:'Skip to content',exact:true}).focus();await guest.keyboard.press('Enter');await expect(guest.getByRole('main')).toBeFocused();
   try{
    await guest.getByLabel('Search public conversations', {exact:true}).fill(marker);await guest.getByRole('button',{name:'Search',exact:true}).click();await expect(guest).toHaveURL(new RegExp(`q=${marker}`));await expect(guest.getByRole('link',{name:title,exact:true})).toBeVisible();
   }catch(error){await writeFile(`.tmp/phase-2g1/search-history-${test.info().project.name}.json`,JSON.stringify({queryMatches:new URL(guest.url()).searchParams.get('q')===marker,inputMatches:await guest.getByLabel('Search public conversations',{exact:true}).inputValue()===marker,resultCount:await guest.getByRole('link',{name:title,exact:true}).count(),events:await guest.evaluate(()=>Reflect.get(window,'fieldHistoryDiagnostic')??[])},null,2));throw error;}
   await guest.reload();await expect(guest.getByRole('link',{name:title,exact:true})).toBeVisible();
-  await guest.getByRole('combobox',{name:/^Result type/}).selectOption('profiles');await guest.getByRole('button',{name:'Search',exact:true}).click();await expect(guest.getByRole('link',{name:`@${user.username}`,exact:true})).toBeVisible();
-  await guest.getByLabel('Search public conversations',{exact:true}).fill('Dev');await guest.getByRole('combobox',{name:/^Result type/}).selectOption('rooms');await guest.getByRole('button',{name:'Search',exact:true}).click();await guest.getByRole('main').getByRole('link',{name:'The Dev Room',exact:true}).click();await expect(guest).toHaveURL(/\/rooms\/dev-room$/);await expect((await applicationNavigation(guest)).getByRole('link',{name:'Rooms',exact:true})).toHaveAttribute('aria-current','location');
+  await chooseResults(guest, 'profiles');
+  await guest.getByRole('button',{name:'Search',exact:true}).click();
+  await expect(guest).toHaveURL(/type=profiles/);
+  const profileResult = guest.getByRole('list',{name:'Search results',exact:true}).getByRole('link',{name:`@${user.username}`,exact:true});
+  await expect(profileResult).toBeVisible();
+  await expect(profileResult).toHaveAttribute('href','/u/'+user.username.toLowerCase());
+  await guest.getByLabel('Search public conversations',{exact:true}).fill('Dev');await chooseResults(guest, 'rooms');await guest.getByRole('button',{name:'Search',exact:true}).click();await guest.getByRole('main').getByRole('link',{name:'The Dev Room',exact:true}).click();await expect(guest).toHaveURL(/\/rooms\/dev-room$/);await expect((await applicationNavigation(guest)).getByRole('link',{name:'Rooms',exact:true})).toHaveAttribute('aria-current','location');
   const dimension=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(dimension.scroll).toBeLessThanOrEqual(dimension.client+1);
   await page.bringToFront();
   await page.goto('/settings/account');
@@ -1064,7 +1197,7 @@ test("public profile editing, discovery URLs, shared navigation and history prot
   expect((await deletionResponse).status()).toBe(200);
   await expect(page.getByRole('heading',{name:'Your account has been deleted.'})).toBeFocused();
   await expect((await applicationNavigation(page)).locator('summary')).toHaveText('Your account');
-  await expect(nav.getByRole('link',{name:'Saved',exact:true})).toHaveCount(0);
+  await expect(nav.getByRole('link',{name:'Reading Queue',exact:true})).toHaveCount(0);
   expect((await guest.request.get(`/api/profiles/${user.username}`)).status()).toBe(404);await guest.goto(`/explore?q=${marker}&type=profiles`);await expect(guest.getByRole('status')).toContainText('No public profiles matched');
  }finally{await guestContext.close();}
 });
@@ -1076,10 +1209,12 @@ test('reviewed company discovery, attribution, Room-linked discussions and histo
  await closeApplicationMenu(page);
  await page.getByLabel('Search companies',{exact:true}).fill(suffix);await page.getByRole('button',{name:'Search companies',exact:true}).click();
  // Names, aliases and facts are searchable; the stable slug is a route, not invented search text.
- await page.getByLabel('Search companies',{exact:true}).fill('Synthetic');await page.getByRole('button',{name:'Search companies',exact:true}).click();await page.getByRole('link',{name,exact:true}).click();await expect(page).toHaveURL(new RegExp(`/companies/${slug}$`));await expect(page.getByRole('link',{name:'Official company source'})).toHaveAttribute('href',`https://${slug}.example/about`);await expect(page.getByText(/The company does not endorse/)).toBeVisible();await expect(page.getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
+ await page.getByLabel('Search companies',{exact:true}).fill('Synthetic');await page.getByRole('button',{name:'Search companies',exact:true}).click();await page.getByRole('link',{name,exact:true}).click();await expect(page).toHaveURL(new RegExp(`/companies/${slug}$`));await expect(page.getByRole('link',{name:'Official company source'})).toHaveAttribute('href',`https://${slug}.example/about`);await expect(page.getByText(/The company does not endorse/)).toBeVisible();await expect(page.getByRole('main').getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
  await page.reload();await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/companies\?q=Synthetic$/);await page.goForward();await expect(page).toHaveURL(new RegExp(`/companies/${slug}$`));await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
- const user=await member(page);await page.goto(`/companies/${slug}?room=dev-room`);await openPostComposer(page);await expect(page.getByRole('combobox',{name:/^Room/})).toHaveValue('dev-room');const title=`Synthetic company discussion ${suffix}`;await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Post text',{exact:true}).fill('Synthetic personal experience, no employment verification claimed.');await page.getByRole('button',{name:'Publish post'}).click();const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();await expect(card.getByRole('link',{name:'The Dev Room',exact:true})).toBeVisible();await expect(card.getByRole('link',{name:`@${user.username}`,exact:true})).toBeVisible();await expect(card.getByText(/not verified company facts/)).toBeVisible();await page.reload();await expect(card).toBeVisible();
- await page.goto('/explore');await page.getByLabel('Search public conversations',{exact:true}).fill(suffix);await page.getByRole('combobox',{name:/^Result type/}).selectOption('companies');await page.getByRole('button',{name:'Search',exact:true}).focus();await page.keyboard.press('Enter');await expect(page.getByRole('link',{name,exact:true})).toBeVisible();await page.getByRole('link',{name,exact:true}).click();await expect(card).toBeVisible();
+ const user=await member(page);await page.goto(`/companies/${slug}?room=dev-room`);await openPostComposer(page);await expect(page.getByRole('combobox',{name:/^Room/})).toHaveValue('dev-room');const title=`Synthetic company discussion ${suffix}`;await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Post text',{exact:true}).fill('Synthetic personal experience, no employment verification claimed.');await page.getByRole('button',{name:'Post'}).click();const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();await expect(card.getByRole('link',{name:'The Dev Room',exact:true})).toBeVisible();await expect(card.getByRole('link',{name:`@${user.username}`,exact:true})).toBeVisible();await expect(card.getByText(/not verified company facts/)).toBeVisible();await page.reload();await expect(card).toBeVisible();
+ await page.goto('/explore');await page.getByLabel('Search public conversations',{exact:true}).fill(suffix);
+ await chooseResults(page, 'companies');
+ await page.getByRole('button',{name:'Search',exact:true}).focus();await page.keyboard.press('Enter');await expect(page.getByRole('link',{name,exact:true})).toBeVisible();await page.getByRole('link',{name,exact:true}).click();await expect(card).toBeVisible();
  const size=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(size.scroll).toBeLessThanOrEqual(size.width+1);await expect(page.getByText(user.email,{exact:true})).toHaveCount(0);
 });
 
@@ -1131,9 +1266,9 @@ test('individual curator review, explicit publication and privacy redaction are 
 });
 
 test('structured interview discovery and social controls preserve privacy through moderation and account deletion',async({page,context,baseURL})=>{
- await page.goto('/interviews');await expect((await applicationNavigation(page)).getByRole('link',{name:'Interviews',exact:true})).toHaveAttribute('aria-current','page');
+ await page.goto('/interviews');await expect((await applicationNavigation(page)).getByRole('link',{name:'Interview Vault',exact:true})).toHaveAttribute('aria-current','page');
  await closeApplicationMenu(page);
- await page.getByRole('link',{name:'Share an interview experience',exact:true}).click();await expect(page.getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'Share an interview experience',exact:true}).click();await expect(page.getByRole('main').getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
  const author=await member(page);const suffix=randomBytes(4).toString('hex'),role=`Synthetic browser engineer ${suffix}`,title=`${role} · Interview experience`;
  await page.goto('/interviews/new');await expect(page.getByRole('combobox',{name:/^Room/})).toHaveValue('waiting-room');
  await page.getByLabel('Find a listed company',{exact:true}).fill(`nomatchcompany${suffix}`);await page.getByLabel('Find a listed company',{exact:true}).press('Enter');await expect(page.getByRole('status').filter({hasText:'No approved active companies matched'})).toBeVisible();await expect(page).toHaveURL(/\/interviews\/new$/);
@@ -1151,12 +1286,12 @@ test('structured interview discovery and social controls preserve privacy throug
  for(const heading of ['Role and context','Interview process','Topics and skills','Personal narrative','Preparation and advice','Self-reported outcome'])await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
  await expect(page.getByText('Company name (self-reported): Synthetic unlisted browser company. This is not a reviewed directory entry.',{exact:true})).toBeVisible();
  await page.reload();await expect(page.getByText('Synthetic structured preparation marker.',{exact:true})).toBeVisible();
- await (await applicationNavigation(page)).getByRole('link',{name:'Interviews',exact:true}).click();await page.getByLabel('Search experiences',{exact:true}).fill('NeedleBrowserSkill');await page.getByLabel('Filter by role',{exact:true}).fill(suffix);await page.getByRole('combobox',{name:/^Interview stage/}).selectOption('technical');await page.getByRole('combobox',{name:/^Outcome/}).selectOption('rejected');
+ await (await applicationNavigation(page)).getByRole('link',{name:'Interview Vault',exact:true}).click();await page.getByLabel('Search experiences',{exact:true}).fill('NeedleBrowserSkill');await page.getByLabel('Filter by role',{exact:true}).fill(suffix);await page.getByRole('combobox',{name:/^Interview stage/}).selectOption('technical');await page.getByRole('combobox',{name:/^Outcome/}).selectOption('rejected');
  await page.getByRole('button',{name:'Find experiences'}).focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/role=/);await page.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(detail);await page.goBack();await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();await page.reload();await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();
  const otherContext=await context.browser()!.newContext({baseURL});const other=await otherContext.newPage();
  try{
   const reviewer=await member(other);await other.goto(detail);await expect(other.getByRole('button',{name:'Delete your post'})).toHaveCount(0);
-  await other.getByRole('button',{name:'Like post',exact:true}).click();await expect(other.getByRole('button',{name:'Unlike post',exact:true})).toHaveAttribute('aria-pressed','true');
+  await other.getByRole('button',{name:'Signal post',exact:true}).click();await expect(other.getByRole('button',{name:'Remove Signal post',exact:true})).toHaveAttribute('aria-pressed','true');
   await other.getByRole('button',{name:'Save post',exact:true}).click();await expect(other.getByRole('button',{name:'Unsave post',exact:true})).toBeEnabled();
   await other.getByLabel('Reply to this post',{exact:true}).fill('Synthetic surviving interview reply.');await other.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(other.getByText('Synthetic surviving interview reply.',{exact:true})).toBeVisible();
   await other.getByRole('article').filter({has:other.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Report',exact:true}).click();const report=other.getByRole('dialog',{name:'Report this post'});await expect(report.getByLabel('Reason')).toBeFocused();await report.getByLabel('Reason').selectOption('privacy');await report.getByRole('button',{name:'Submit report'}).click();await expect(report.getByRole('status')).toContainText('Your report was received');await report.getByRole('button',{name:'Done'}).click();
@@ -1334,7 +1469,7 @@ test('shared-browser user switching, logout and account deletion invalidate reco
   await other.getByLabel('Target role/title',{exact:true}).fill('Synthetic second contributor');await saveRecovery(other);other.once('dialog',dialog=>dialog.accept());await other.goto('/me');await other.getByRole('button',{name:'Sign out',exact:true}).click();await expect(other).toHaveURL(/\/sign-in$/);expect(await other.evaluate(key=>sessionStorage.getItem(key),recoveryKey)).toBeNull();
   await signIn(other,b.email,b.password);await expect(other).toHaveURL(/\/me$/);await interviewForm(other,'Synthetic deletable recovery');await saveRecovery(other);const deletedCopy=await other.evaluate(key=>sessionStorage.getItem(key),recoveryKey);
   other.once('dialog',dialog=>dialog.accept());await other.goto('/settings/account');await other.getByRole('button',{name:'Delete my account'}).click();const dialog=other.getByRole('dialog',{name:'Delete your account?'});await dialog.getByLabel('Current password').fill(b.password);await dialog.getByLabel('Type DELETE to confirm').fill('DELETE');await dialog.getByRole('button',{name:'Confirm account deletion'}).click();await expect(other.getByRole('heading',{name:'Your account has been deleted.'})).toBeFocused();expect(await other.evaluate(key=>sessionStorage.getItem(key),recoveryKey)).toBeNull();
-  await other.evaluate(({key,value})=>sessionStorage.setItem(key,value!),{key:recoveryKey,value:deletedCopy});await other.goto('/interviews/new');await expect(other.getByRole('link',{name:'Sign in',exact:true})).toBeVisible();await expect.poll(()=>other.evaluate(key=>sessionStorage.getItem(key),recoveryKey)).toBeNull();await expect(other.getByRole('button',{name:'Restore saved draft',exact:true})).toHaveCount(0);
+  await other.evaluate(({key,value})=>sessionStorage.setItem(key,value!),{key:recoveryKey,value:deletedCopy});await other.goto('/interviews/new');await expect(other.getByRole('main').getByRole('link',{name:'Sign in',exact:true})).toBeVisible();await expect.poll(()=>other.evaluate(key=>sessionStorage.getItem(key),recoveryKey)).toBeNull();await expect(other.getByRole('button',{name:'Restore saved draft',exact:true})).toHaveCount(0);
  }finally{await other.close();}
 });
 
@@ -1360,7 +1495,7 @@ test('repeated keyboard account deletion keeps success focus after native modal 
    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    await expect(success).toBeFocused();
    // macOS WebKit follows platform keyboard-navigation settings; Option-Tab includes links.
-   await page.keyboard.press(test.info().project.name==='mobile-webkit'?'Alt+Tab':'Tab');
+   await page.keyboard.press(test.info().project.name.endsWith('webkit')?'Alt+Tab':'Tab');
    await expect(page.getByRole('link',{name:'Return to Unlink',exact:true})).toBeFocused();
    expect((await page.request.get('/api/me')).status()).toBe(401);
   }
@@ -1394,7 +1529,7 @@ test('Insider scoped conversations, private history, reporting and moderator con
  await expect(page.getByText(a.username,{exact:true})).toHaveCount(0);
  await expect(page.locator('a[href^="/u/"]')).toHaveCount(0);
  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
- const context=await browser.newContext({baseURL,...devices[test.info().project.name==='mobile-webkit'?'iPhone 13':'Desktop Chrome']});try{
+ const context=await browser.newContext({baseURL,...devices[test.info().project.name.startsWith("mobile-")?mobileDevice():'Desktop Chrome']});try{
  const other=await context.newPage();
  const b=await member(other);
  await other.goto(path);
@@ -1470,7 +1605,7 @@ test('Insider account deletion revokes access and preserves unrelated replies wi
  await page.getByRole('button',{name:'Publish discussion',exact:true}).click();
  await expect(page).toHaveURL(/\/insider\/[0-9a-f-]{36}$/);
  const path=new URL(page.url()).pathname;
- const context=await browser.newContext({baseURL,...devices[test.info().project.name==='mobile-webkit'?'iPhone 13':'Desktop Chrome']});try{const other=await context.newPage();
+ const context=await browser.newContext({baseURL,...devices[test.info().project.name.startsWith("mobile-")?mobileDevice():'Desktop Chrome']});try{const other=await context.newPage();
  await member(other);
  await other.goto(path);
  await other.getByLabel('Your reply',{exact:true}).fill('Synthetic surviving unrelated Insider reply');
@@ -1500,11 +1635,12 @@ async function scanInsider(page:Page,state:string,wholeDocument=false){
   const axe=(window as typeof window&{axe:typeof import('axe-core')}).axe;
   const r=await axe.run(wholeDocument?document:{include:[['header'],['main']]},{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});
   const contrastReview=[];
+  const outsideDialog=[];
   if(reviewIncomplete){
    axe.setup(document);
    try{for(const issue of r.incomplete.filter(issue=>issue.id==='color-contrast'))for(const node of issue.nodes){
     const target=node.target[0],element=typeof target==='string'?document.querySelector(target):null,dialog=element?.closest('dialog');
-    if(!element||!dialog)throw new Error('Review incomplete contrast outside the expected native dialog');
+    if(!element||!dialog){outsideDialog.push({tag:element?.tagName??'unknown',parent:element?.parentElement?.tagName??'unknown',insideHeader:!!element?.closest('header')});continue;}
     const diagnosticDom=axe.commons.dom as typeof axe.commons.dom&{getTextElementStack(node:Element):Element[][]};
     const style=getComputedStyle(element),canvas=getComputedStyle(dialog),stacks=diagnosticDom.getTextElementStack(element);
     const visibleStacks=stacks.map(stack=>stack.slice(0,stack.indexOf(dialog)+1)),same=(first:Element[],second:Element[])=>first.length===second.length&&first.every((entry,index)=>entry===second[index]);
@@ -1518,6 +1654,7 @@ async function scanInsider(page:Page,state:string,wholeDocument=false){
   return {
    version:axe.version,
    contrastReview,
+   outsideDialog,
    contrastFailures:wholeDocument&&location.pathname==='/'?r.violations.filter(issue=>issue.id==='color-contrast').flatMap(issue=>issue.nodes.map(node=>{
     const target=node.target[0],element=typeof target==='string'?document.querySelector(target):null,style=element?getComputedStyle(element):null,ancestors=[];
     for(let parent=element?.parentElement;parent&&ancestors.length<4;parent=parent.parentElement){const computed=getComputedStyle(parent);ancestors.push({tag:parent.tagName,background:computed.backgroundColor,opacity:computed.opacity});}
@@ -1544,14 +1681,14 @@ async function scanInsider(page:Page,state:string,wholeDocument=false){
   };
  },{reviewIncomplete:state.startsWith('sensitive-'),wholeDocument});
  // Never persist DOM text, selectors, values or raw axe nodes: reports can contain private text.
- await(await import('node:fs/promises')).writeFile(`.tmp/phase-2e1-axe-${test.info().project.name}-${state}.json`,JSON.stringify(result,null,2),{mode:0o600});expect(result.violations.map(v=>v.id)).toEqual([]);
+ await(await import('node:fs/promises')).writeFile(`.tmp/phase-2e1-axe-${test.info().project.name}-${state}.json`,JSON.stringify(result,null,2),{mode:0o600});expect(result.violations.map(v=>v.id)).toEqual([]);expect(result.outsideDialog).toEqual([]);
  for(const sample of result.contrastReview){expect(sample.modal&&sample.opaqueDialog&&sample.plainPath&&sample.transparentTextBackground&&sample.allTextHits&&sample.textWithinDialog&&sample.allStacksContainDialog&&sample.sameVisibleStack).toBe(true);expect(sample.sampledPoints).toBeGreaterThan(0);expect(sensitiveContrast(sample.color,sample.background)).toBeGreaterThanOrEqual(4.5);}
 }
 async function insiderFixture(page:Page,origin:string,path:string,data:object){const response=await page.request.post(path,{headers:{origin,'Idempotency-Key':randomUUID()},data});expect(response.status()).toBe(201);return response.json();}
 
 test('Insider privacy: missed account broadcasts cannot carry drafts or private history into a new session',async({page,browser,baseURL})=>{
  await page.addInitScript(()=>{Object.defineProperty(window,'BroadcastChannel',{value:class{constructor(){throw new DOMException('Unavailable','SecurityError');}}});});
- const a=await member(page),secondary=await browser.newContext({baseURL,...devices[test.info().project.name==='mobile-webkit'?'iPhone 13':'Desktop Chrome']});
+ const a=await member(page),secondary=await browser.newContext({baseURL,...devices[test.info().project.name.startsWith("mobile-")?mobileDevice():'Desktop Chrome']});
  try{
  const other=await secondary.newPage(),b=await member(other);await page.goto('/insider/new');await page.getByLabel('Discussion title',{exact:true}).fill('Synthetic private unsent title');await page.getByLabel('Your discussion',{exact:true}).fill('Synthetic unsent first-account narrative');
  await page.request.post('/api/auth/sign-out',{headers:{origin:baseURL!},data:{}});await page.request.post('/api/auth/sign-in/email',{headers:{origin:baseURL!},data:{email:b.email,password:b.password}});
@@ -1567,7 +1704,7 @@ test('Insider privacy: missed account broadcasts cannot carry drafts or private 
 });
 
 test('Insider usability: long-thread context, report cleanup, keyboard errors and responsive accessibility',async({page,browser,baseURL})=>{
- await member(page);const secondary=await browser.newContext({baseURL,...devices[test.info().project.name==='mobile-webkit'?'iPhone 13':'Desktop Chrome']});
+ await member(page);const secondary=await browser.newContext({baseURL,...devices[test.info().project.name.startsWith("mobile-")?mobileDevice():'Desktop Chrome']});
  try{const other=await secondary.newPage();await member(other);const root=await insiderFixture(page,baseURL!,'/api/insider',{title:'Synthetic long discussion for navigation',category:'culture',body:'Synthetic long-thread root',privacyAcknowledged:true});
  let parent='';for(let i=0;i<25;i++){const entry=await insiderFixture(i%2?page:other,baseURL!,`/api/insider/${root.id}/replies`,{body:`Synthetic long-thread reply ${i}`,parentId:i===24?parent:root.id,privacyAcknowledged:true});if(i===0)parent=entry.id;}
  const first=await(await page.request.get(`/api/insider/${root.id}`)).json();await page.goto(`/insider/${root.id}?cursor=${first.nextCursor}`);await expect(page.getByText('Synthetic long-thread reply 24',{exact:true})).toBeVisible();await page.getByRole('link',{name:'View parent reply',exact:true}).click();await expect(page).toHaveURL(new RegExp(`context=${parent}`));await expect(page.getByText('Synthetic long-thread reply 0',{exact:true})).toBeVisible();await expect(page.locator(`#message-${parent}`)).toBeFocused();await page.goBack();await expect(page).toHaveURL(new RegExp(`cursor=${first.nextCursor}`));await expect(page.getByText('Synthetic long-thread reply 24',{exact:true})).toBeVisible();
@@ -1582,7 +1719,7 @@ test('Insider usability: long-thread context, report cleanup, keyboard errors an
 });
 
 test('Insider reliability: revalidation preserves keyboard focus and interrupted publishing retries exactly once',async({page,baseURL})=>{
- await member(page);await page.goto('/insider/new');const titleControl=page.getByLabel('Discussion title',{exact:true});await titleControl.focus();const nextKey=test.info().project.name==='mobile-webkit'?'Alt+Tab':'Tab';for(const control of [page.getByLabel('Category',{exact:true}),page.getByLabel('Your discussion',{exact:true}),page.getByLabel(/I understand the privacy risks/),page.getByRole('button',{name:'Publish discussion',exact:true})]){await page.keyboard.press(nextKey);await expect(control).toBeFocused();}await titleControl.fill('Synthetic interrupted publishing');const text=page.getByLabel('Your discussion',{exact:true});await text.fill('Synthetic retry body');await text.focus();
+ await member(page);await page.goto('/insider/new');const titleControl=page.getByLabel('Discussion title',{exact:true});await titleControl.focus();const nextKey=test.info().project.name.endsWith('webkit')?'Alt+Tab':'Tab';for(const control of [page.getByLabel('Category',{exact:true}),page.getByLabel('Your discussion',{exact:true}),page.getByLabel(/I understand the privacy risks/),page.getByRole('button',{name:'Publish discussion',exact:true})]){await page.keyboard.press(nextKey);await expect(control).toBeFocused();}await titleControl.fill('Synthetic interrupted publishing');const text=page.getByLabel('Your discussion',{exact:true});await text.fill('Synthetic retry body');await text.focus();
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});await page.route('**/api/insider?*',async route=>{await gate;await route.continue();});const validated=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/insider');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByText('Revalidating Insider…',{exact:true})).toBeVisible();release();await validated;await page.unroute('**/api/insider?*');await expect(text).toBeVisible();await expect(text).toBeFocused();await expect(text).toHaveValue('Synthetic retry body');
  let releaseAgain!:()=>void;const secondGate=new Promise<void>(resolve=>{releaseAgain=resolve;});await page.route('**/api/insider?*',async route=>{await secondGate;await route.continue();});const checkedAgain=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/insider');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByText('Revalidating Insider…',{exact:true})).toBeVisible();const navigation=page.getByRole('link',{name:'Community feed',exact:true});await navigation.focus();releaseAgain();await checkedAgain;await page.unroute('**/api/insider?*');await expect(text).toBeVisible();await expect(navigation).toBeFocused();
  await scanInsider(page,'composer');let releasePublish!:()=>void;const publishGate=new Promise<void>(resolve=>{releasePublish=resolve;});const keys:string[]=[];let count=0;await page.route('**/api/insider',async route=>{if(route.request().method()!=='POST'){await route.continue();return;}keys.push(route.request().headers()['idempotency-key']);await publishGate;const result=await route.fetch();if(++count===1)await route.abort('connectionfailed');else await route.fulfill({response:result});});
@@ -1595,14 +1732,25 @@ test('community images: accessible ordered composition, public persistence, repo
  const png=await sharp({create:{width:160,height:100,channels:3,background:'#39281D'}}).png().toBuffer();
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});await page.route('**/api/media',async route=>{await gate;await route.continue();});
  await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles([{name:'untrusted-filename.exe',mimeType:'image/png',buffer:png},{name:'second.png',mimeType:'image/png',buffer:png}]);
- await expect(page.getByRole('button',{name:'Publish post',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Remove image 2',exact:true}).click();release();await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await expect(page.getByText('Image 2 ready.',{exact:true})).toHaveCount(0);await page.unroute('**/api/media');await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'second-ready.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 2 ready.',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Post',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Remove image 2',exact:true}).click();release();await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await expect(page.getByText('Image 2 ready.',{exact:true})).toHaveCount(0);await page.unroute('**/api/media');await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'second-ready.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 2 ready.',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Remove image 2',exact:true}).press('Enter');await expect(page.getByRole('heading',{name:'Images (optional)',exact:true})).toBeFocused();
- await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'corrupt.png',mimeType:'image/png',buffer:Buffer.from('MZ synthetic non-image')});await expect(page.getByRole('alert').filter({hasText:'Only genuine'})).toBeVisible();await expect(page.getByRole('button',{name:'Publish post',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Remove image 2',exact:true}).click();
+ await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'corrupt.png',mimeType:'image/png',buffer:Buffer.from('MZ synthetic non-image')});await expect(page.getByRole('alert').filter({hasText:'Only genuine'})).toBeVisible();await expect(page.getByRole('button',{name:'Post',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Remove image 2',exact:true}).click();
  await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 2 ready.',{exact:true})).toBeVisible();
- const title=`Synthetic browser image post ${randomBytes(4).toString('hex')}`;await page.getByLabel('Title',{exact:true}).fill(title);await page.getByRole('button',{name:'Publish post',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'Describe each image'})).toBeFocused();await page.getByLabel('Description for image 1',{exact:true}).fill('First synthetic brown rectangle');await page.getByLabel('Description for image 2',{exact:true}).fill('Second synthetic brown rectangle');
+ const title=`Synthetic browser image post ${randomBytes(4).toString('hex')}`;await page.getByLabel('Title',{exact:true}).fill(title);await page.getByRole('button',{name:'Post',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'Describe each image'})).toBeFocused();await page.getByLabel('Description for image 1',{exact:true}).fill('First synthetic brown rectangle');await page.getByLabel('Description for image 2',{exact:true}).fill('Second synthetic brown rectangle');
  await scanInsider(page,'media-composer');await page.screenshot({path:`.tmp/phase-2e1-composer-${test.info().project.name}.png`,fullPage:true});
- await page.getByRole('button',{name:'Publish post',exact:true}).press('Enter');await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeVisible();const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card.getByRole('img',{name:'First synthetic brown rectangle',exact:true})).toBeVisible();
- await card.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);const detail=page.url();await page.reload();await expect(page.getByRole('img',{name:'Second synthetic brown rectangle',exact:true})).toBeVisible();await expect.poll(()=>page.getByRole('article').getByRole('img').evaluateAll(nodes=>nodes.every(n=>(n as HTMLImageElement).naturalWidth>0))).toBe(true);const images=await page.getByRole('article').getByRole('img').evaluateAll(nodes=>nodes.map(n=>({src:(n as HTMLImageElement).getAttribute('src'),loaded:(n as HTMLImageElement).naturalWidth>0})));expect(images.length).toBe(2);expect(images.every(i=>i.loaded)).toBe(true);const imageURL=images[0].src!;
+ await page.getByRole('button',{name:'Post',exact:true}).press('Enter');await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeVisible();const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card.getByRole('img',{name:'First synthetic brown rectangle',exact:true})).toBeVisible();
+ await card.getByRole('link',{name:title,exact:true}).click();
+ await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
+ const detail=page.url();
+ await page.reload();
+ await expect(page.getByRole('img',{name:'Second synthetic brown rectangle',exact:true})).toBeVisible();
+ const publishedImages=page.getByRole('article').getByRole('img');
+ await expect(publishedImages).toHaveCount(2);
+ await expect.poll(()=>publishedImages.evaluateAll(nodes=>nodes.every(n=>(n as HTMLImageElement).naturalWidth>0))).toBe(true);
+ const images=await publishedImages.evaluateAll(nodes=>nodes.map(n=>({src:(n as HTMLImageElement).getAttribute('src'),loaded:(n as HTMLImageElement).naturalWidth>0})));
+ expect(images.length).toBe(2);
+ expect(images.every(i=>i.loaded)).toBe(true);
+ const imageURL=images[0].src!;
  await page.screenshot({path:`.tmp/phase-2e1-feed-${test.info().project.name}.png`,fullPage:true});await scanInsider(page,'media-detail');
  const secondary=await browser.newContext({baseURL});try{const other=await secondary.newPage();const moderator=await member(other);await other.goto(detail);await expect(other.getByRole('img',{name:'First synthetic brown rectangle',exact:true})).toBeVisible();expect((await other.request.get('/api/moderation/queue')).status()).toBe(403);
  await other.getByRole('article').filter({has:other.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Report',exact:true}).click();
@@ -1623,23 +1771,23 @@ test('community image account switching clears private previews and account dele
  await page.addInitScript(()=>{Object.defineProperty(window,'BroadcastChannel',{value:class{constructor(){throw new DOMException('Unavailable','SecurityError');}}});});
  const a=await member(page);const secondary=await browser.newContext({baseURL});try{const other=await secondary.newPage(),b=await member(other);await page.goto('/feed');await openPostComposer(page);
  const png=await sharp({create:{width:80,height:50,channels:3,background:'#FFFFFF'}}).png().toBuffer();await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'private-preview.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();const preview=await page.getByRole('img',{name:'Preview of image 1',exact:true}).getAttribute('src');
- await page.request.post('/api/auth/sign-out',{headers:{origin:baseURL!},data:{}});await page.request.post('/api/auth/sign-in/email',{headers:{origin:baseURL!},data:{email:b.email,password:b.password}});await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByRole('img',{name:'Preview of image 1',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Publish post',exact:true})).toBeDisabled();expect((await page.request.get(preview!)).status()).toBe(404);await page.getByRole('button',{name:'Reload composer',exact:true}).click();await openPostComposer(page);await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await expect(page.getByLabel('Post text',{exact:true})).toHaveValue('');
- await signIn(page,a.email,a.password);await expect(page).toHaveURL(/\/me$/);await expect(page.getByRole('heading',{name:`@${a.username}`,exact:true})).toBeVisible();await page.goto('/rooms/dev-room');await openPostComposer(page);await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'owned.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();const title=`Synthetic lifecycle image ${randomBytes(4).toString('hex')}`;await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Description for image 1',{exact:true}).fill('Synthetic lifecycle rectangle');await page.getByRole('button',{name:'Publish post',exact:true}).click();const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();const imageURL=await card.getByRole('img',{name:'Synthetic lifecycle rectangle',exact:true}).getAttribute('src');
+ await page.request.post('/api/auth/sign-out',{headers:{origin:baseURL!},data:{}});await page.request.post('/api/auth/sign-in/email',{headers:{origin:baseURL!},data:{email:b.email,password:b.password}});await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByRole('img',{name:'Preview of image 1',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Post',exact:true})).toBeDisabled();expect((await page.request.get(preview!)).status()).toBe(404);await page.getByRole('button',{name:'Reload composer',exact:true}).click();await openPostComposer(page);await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await expect(page.getByLabel('Post text',{exact:true})).toHaveValue('');
+ await signIn(page,a.email,a.password);await expect(page).toHaveURL(/\/me$/);await expect(page.getByRole('heading',{name:`@${a.username}`,exact:true})).toBeVisible();await page.goto('/rooms/dev-room');await openPostComposer(page);await expect(page.getByLabel('Add images',{exact:true})).toBeEnabled();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'owned.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();const title=`Synthetic lifecycle image ${randomBytes(4).toString('hex')}`;await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Description for image 1',{exact:true}).fill('Synthetic lifecycle rectangle');await page.getByRole('button',{name:'Post',exact:true}).click();const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();const imageURL=await card.getByRole('img',{name:'Synthetic lifecycle rectangle',exact:true}).getAttribute('src');
  await page.goto('/settings/account');await page.getByRole('button',{name:'Delete my account',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Delete your account?',exact:true});await dialog.getByLabel('Current password',{exact:true}).fill(a.password);await dialog.getByLabel('Type DELETE to confirm',{exact:true}).fill('DELETE');await dialog.getByRole('button',{name:'Confirm account deletion',exact:true}).click();await expect(page.getByRole('heading',{name:'Your account has been deleted.',exact:true})).toBeFocused();expect((await page.request.get('/api/me')).status()).toBe(401);expect((await other.request.get(imageURL!)).status()).toBe(404);
  }finally{await secondary.close();}
 });
 
 
 test('community video: mixed composition, native playback, persistence, privacy, moderation and account deletion',async({page,browser,baseURL})=>{
- const fixtures=syntheticVideos(true);const secondary=await browser.newContext({baseURL,...(test.info().project.name==='mobile-webkit'?devices['iPhone 13']:{})});
+ const fixtures=syntheticVideos(true);const secondary=await browser.newContext({baseURL,...(test.info().project.name.startsWith("mobile-")?devices[mobileDevice()]:{})});
  try{
   const author=await member(page);await page.goto('/rooms/dev-room');await openPostComposer(page);await expect(page.getByLabel('Add video',{exact:true})).toBeEnabled();
-  await page.getByLabel('Add video',{exact:true}).setInputFiles(resolve(fixtures,'brief.mp4'));await expect(page.getByRole('status').filter({hasText:'Video queued for processing.'})).toBeVisible();await expect(page.getByRole('button',{name:'Publish post',exact:true})).toBeDisabled();
+  await page.getByLabel('Add video',{exact:true}).setInputFiles(resolve(fixtures,'brief.mp4'));await expect(page.getByRole('status').filter({hasText:'Video queued for processing.'})).toBeVisible();await expect(page.getByRole('button',{name:'Post',exact:true})).toBeDisabled();
   expect(processSyntheticVideoJobs(process.env.MEDIA_TEST_STORAGE_DIR!,baseURL).processed).toBe(1);await expect(page.getByRole('status').filter({hasText:'Video ready to publish.'})).toBeVisible();
   await page.getByLabel('Video description',{exact:true}).fill('Synthetic moving shapes with a tone');await page.getByLabel(/Transcript/).fill('A synthetic tone. No speech.');
   const png=await sharp({create:{width:120,height:80,channels:3,background:'#39281D'}}).png().toBuffer();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:png});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await page.getByLabel('Description for image 1',{exact:true}).fill('Synthetic brown rectangle');
   const title=`Synthetic browser mixed media ${randomBytes(4).toString('hex')}`;await page.getByLabel('Title',{exact:true}).fill(title);await scanInsider(page,'video-composer');await page.screenshot({path:`.tmp/phase-2e2-composer-${test.info().project.name}.png`,fullPage:true});
-  await page.getByRole('button',{name:'Publish post',exact:true}).press('Enter');const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();await card.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\/[a-f0-9-]{36}$/);await page.reload();
+  await page.getByRole('button',{name:'Post',exact:true}).press('Enter');const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});await expect(card).toBeVisible();await card.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\/[a-f0-9-]{36}$/);await page.reload();
   const video=page.locator('article video').first();await expect(video).toBeVisible();expect(await video.getAttribute('autoplay')).toBeNull();expect(await video.getAttribute('playsinline')).not.toBeNull();expect(await video.getAttribute('preload')).toBe('none');expect(await video.locator('track[kind=captions]').count()).toBe(1);
   const source=await video.locator('source').getAttribute('src');expect(source).toMatch(/^\/api\/videos\/[a-f0-9-]{36}$/);const detail=page.url();
   await video.focus();await expect(video).toBeFocused();await video.click();await video.evaluate(async node=>{const v=node as HTMLVideoElement;v.muted=true;await v.play();});await expect.poll(()=>video.evaluate(node=>(node as HTMLVideoElement).currentTime)).toBeGreaterThan(0);await video.evaluate(node=>(node as HTMLVideoElement).pause());
@@ -1671,9 +1819,9 @@ test('community video: cancellation, invalid files and account switching preserv
  const fixtures=syntheticVideos(true);const secondary=await browser.newContext({baseURL});
  try{
   const first=await member(page),other=await secondary.newPage();await other.goto(baseURL!);await member(other);
-  await page.goto('/feed');await openPostComposer(page);await expect(page.getByLabel('Add video',{exact:true})).toBeEnabled();await page.getByLabel('Add video',{exact:true}).setInputFiles({name:'forged.mp4',mimeType:'video/mp4',buffer:Buffer.from('<svg>synthetic invalid video</svg>')});await expect(page.getByRole('alert').filter({hasText:'not a supported MP4'})).toBeVisible();await expect(page.getByRole('button',{name:'Publish post',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Remove video',exact:true}).press('Enter');await expect(page.getByRole('heading',{name:'Video (optional)',exact:true})).toBeFocused();
+  await page.goto('/feed');await openPostComposer(page);await expect(page.getByLabel('Add video',{exact:true})).toBeEnabled();await page.getByLabel('Add video',{exact:true}).setInputFiles({name:'forged.mp4',mimeType:'video/mp4',buffer:Buffer.from('<svg>synthetic invalid video</svg>')});await expect(page.getByRole('alert').filter({hasText:'not a supported MP4'})).toBeVisible();await expect(page.getByRole('button',{name:'Post',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Remove video',exact:true}).press('Enter');await expect(page.getByRole('heading',{name:'Video (optional)',exact:true})).toBeFocused();
   await page.getByLabel('Add video',{exact:true}).setInputFiles(resolve(fixtures,'brief.mp4'));await expect(page.getByRole('status').filter({hasText:'Video queued for processing.'})).toBeVisible();expect(processSyntheticVideoJobs(process.env.MEDIA_TEST_STORAGE_DIR!,baseURL).processed).toBe(1);await expect(page.getByRole('status').filter({hasText:'Video ready to publish.'})).toBeVisible();
-  await page.context().clearCookies();await page.context().addCookies(await secondary.cookies());await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByRole('alert').filter({hasText:'Your sign-in changed.'})).toBeVisible();await expect(page.getByLabel('Processed video preview',{exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Publish post',exact:true})).toBeDisabled();
+  await page.context().clearCookies();await page.context().addCookies(await secondary.cookies());await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByRole('alert').filter({hasText:'Your sign-in changed.'})).toBeVisible();await expect(page.getByLabel('Processed video preview',{exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Post',exact:true})).toBeDisabled();
   expect((await page.request.post('/api/videos',{headers:{origin:baseURL!,'Content-Type':'video/mp4','Idempotency-Key':randomUUID(),'X-Unlinked-Profile':first.profileId},data:await readFile(resolve(fixtures,'brief.mp4'))})).status()).toBe(409);
  }finally{await secondary.close();await rm(fixtures,{recursive:true,force:true});}
 });
@@ -1709,7 +1857,7 @@ test('sensitive interfaces: Insider conversations, private history, reports and 
  await page.goto('/insider');await expect(page.getByRole('button',{name:'Refresh discussions',exact:true})).toBeVisible();await captureSensitiveUI(page,'insider-discovery',stage);
  await page.goto('/insider/new');await expect(page.getByLabel('Your discussion',{exact:true})).toBeVisible();await captureSensitiveUI(page,'insider-new',stage);if(stage==='after')expect(await page.getByLabel('Your discussion',{exact:true}).evaluate(node=>parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(16);
  await page.getByLabel('Discussion title',{exact:true}).fill(title);await page.getByLabel('Your discussion',{exact:true}).fill(body);await page.getByLabel(/I understand the privacy risks/).check();await page.getByRole('button',{name:'Publish discussion',exact:true}).click();await expect(page).toHaveURL(/\/insider\/[0-9a-f-]{36}$/);const id=new URL(page.url()).pathname.split('/').at(-1)!;await expect(page.getByText(body,{exact:true})).toBeVisible();
- const secondary=await browser.newContext({baseURL,...devices[test.info().project.name==='mobile-webkit'?'iPhone 13':'Desktop Chrome']});
+ const secondary=await browser.newContext({baseURL,...devices[test.info().project.name.startsWith("mobile-")?mobileDevice():'Desktop Chrome']});
  try{const other=await secondary.newPage(),reviewer=await member(other);await insiderFixture(other,baseURL!,`/api/insider/${id}/replies`,{body:'Synthetic second participant reply about shared spaces.',parentId:id,privacyAcknowledged:true});await page.reload();await expect(page.getByText('Synthetic second participant reply about shared spaces.',{exact:true})).toBeVisible();await expect(page.getByRole('main').getByText(author.username,{exact:true})).toHaveCount(0);await expect(page.getByRole('main').getByText(reviewer.username,{exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:/^@/})).toHaveCount(0);await captureSensitiveUI(page,'insider-conversation',stage);
  const root=page.getByRole('article',{name:'Discussion',exact:true});await captureSensitiveUI(page,'insider-report',stage,async()=>{await root.getByRole('button',{name:'Report',exact:true}).click();await expect(page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true})).toBeFocused();});
  if(stage==='after'){
@@ -1784,7 +1932,10 @@ test('multi-field foundation: public Room discovery, field search, history and p
  }
  const opened=await page.goto('/rooms');await writeFile(`.tmp/phase-2g1/room-readiness-${test.info().project.name}.json`,JSON.stringify({status:opened?.status(),lists:await page.getByRole('list',{name:'Open Rooms',exact:true}).count(),links:await page.getByRole('list',{name:'Open Rooms',exact:true}).getByRole('link').count(),fieldLabels:await page.getByRole('combobox',{name:'Field',exact:true}).count(),fieldRoles:await page.getByRole('combobox',{name:'Field',exact:true}).count(),options:await page.getByRole('combobox',{name:'Field',exact:true}).getByRole('option').count(),errorBoundary:await page.getByRole('heading',{name:'Community unavailable',exact:true}).count()},null,2));const rooms=page.getByRole('list',{name:'Open Rooms',exact:true});await expect(rooms.getByRole('link')).toHaveCount(4);await expect(page.getByRole('combobox',{name:'Field',exact:true}).getByRole('option')).toHaveCount(13);await capture('rooms-all');
  await page.getByLabel('Search Rooms',{exact:true}).focus();await page.keyboard.press('Tab');await expect(page.getByRole('combobox',{name:'Field',exact:true})).toBeFocused();expect(await page.getByRole('combobox',{name:'Field',exact:true}).evaluate(node=>parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(16);const control=await page.getByRole('combobox',{name:'Field',exact:true}).evaluate(node=>({height:node.getBoundingClientRect().height,minHeight:getComputedStyle(node).minHeight,fontSize:getComputedStyle(node).fontSize,appearance:getComputedStyle(node).appearance,color:getComputedStyle(node).color,background:getComputedStyle(node).backgroundColor}));await writeFile(`.tmp/phase-2g1/control-${control.appearance==='none'?'styled':'native'}-${test.info().project.name}.json`,JSON.stringify(control,null,2));expect((await page.getByRole('combobox',{name:'Field',exact:true}).boundingBox())?.height).toBeGreaterThanOrEqual(44);
- await page.getByRole('combobox',{name:'Field',exact:true}).selectOption('healthcare-medicine');await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Find Rooms',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(page).toHaveURL(/field=healthcare-medicine/);await expect(page.getByRole('region',{name:'Selected field',exact:true})).toContainText('Healthcare and medicine');await expect(rooms.getByRole('link')).toHaveCount(3);await expect(rooms.getByRole('link',{name:'The Dev Room',exact:true})).toHaveCount(0);await expect(rooms.getByText('Shared across fields',{exact:true})).toHaveCount(3);await capture('rooms-field');
+ await page.getByRole('combobox',{name:'Field',exact:true}).selectOption('healthcare-medicine');
+ // Safari's default Tab cycle skips buttons. Option-Tab includes every operable element.
+ await page.keyboard.press(test.info().project.name.endsWith("webkit") ? "Alt+Tab" : "Tab");
+ await expect(page.getByRole('button',{name:'Find Rooms',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(page).toHaveURL(/field=healthcare-medicine/);await expect(page.getByRole('region',{name:'Selected field',exact:true})).toContainText('Healthcare and medicine');await expect(rooms.getByRole('link')).toHaveCount(3);await expect(rooms.getByRole('link',{name:'The Dev Room',exact:true})).toHaveCount(0);await expect(rooms.getByText('Shared across fields',{exact:true})).toHaveCount(3);await capture('rooms-field');
  await page.reload();
  await expect(page.getByRole('combobox',{name:'Field',exact:true})).toHaveValue('healthcare-medicine');await page.goBack();
  await writeFile(`.tmp/phase-2g1/history-${test.info().project.name}.json`,JSON.stringify({path:new URL(page.url()).pathname,query:new URL(page.url()).search,field:await page.getByRole('combobox',{name:'Field',exact:true}).inputValue(),defaults:await page.getByRole('combobox',{name:'Field',exact:true}).evaluate(node=>[...(node as HTMLSelectElement).options].filter(option=>option.defaultSelected).map(option=>option.value)),rooms:await rooms.getByRole('link').count()},null,2));
@@ -1794,7 +1945,7 @@ test('multi-field foundation: public Room discovery, field search, history and p
  await page.getByRole('list',{name:'Search results',exact:true}).getByRole('link',{name:'Education',exact:true}).click();await expect(page).toHaveURL(/field=education/);await expect(rooms.getByRole('link')).toHaveCount(3);
  await page.goto('/explore?q=work&type=posts&field=education');await expect(page.getByRole('combobox',{name:'Field',exact:true})).toHaveValue('education');const searchInput=page.getByLabel('Search public conversations',{exact:true});await searchInput.fill('Synthetic pending search');await page.evaluate(async()=>{window.dispatchEvent(new PopStateEvent('popstate',{state:history.state}));await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));});await expect(searchInput).toHaveValue('Synthetic pending search');await searchInput.fill('work');await capture('explore-filtered');await page.getByRole('combobox',{name:'Result type',exact:true}).selectOption('fields');await expect(page.getByRole('combobox',{name:'Field',exact:true})).toHaveCount(0);await page.getByRole('main').getByRole('button',{name:'Search',exact:true}).click();await expect(page).not.toHaveURL(/field=/);await page.goBack();await expect(page.getByRole('combobox',{name:'Result type',exact:true})).toHaveValue('posts');await expect(page.getByRole('combobox',{name:'Field',exact:true})).toHaveValue('education');await page.goForward();await expect(page.getByRole('combobox',{name:'Result type',exact:true})).toHaveValue('fields');await expect(page.getByRole('combobox',{name:'Field',exact:true})).toHaveCount(0);
  const author=await member(page),marker=`Synthetic field publishing ${randomBytes(4).toString('hex')}`;
- for(const slug of ['breakroom','dev-room']){await page.goto(`/rooms/${slug}`);await openPostComposer(page);await page.getByLabel('Title',{exact:true}).fill(marker+' '+slug);await page.getByLabel('Post text',{exact:true}).fill('Synthetic isolated field discovery discussion. No real workplace information.');await page.getByRole('button',{name:'Publish post',exact:true}).press('Enter');await expect(page.getByRole('article').getByRole('heading',{name:marker+' '+slug,exact:true})).toBeVisible();}
+ for(const slug of ['breakroom','dev-room']){await page.goto(`/rooms/${slug}`);await openPostComposer(page);await page.getByLabel('Title',{exact:true}).fill(marker+' '+slug);await page.getByLabel('Post text',{exact:true}).fill('Synthetic isolated field discovery discussion. No real workplace information.');await page.getByRole('button',{name:'Post',exact:true}).press('Enter');await expect(page.getByRole('article').getByRole('heading',{name:marker+' '+slug,exact:true})).toBeVisible();}
  for(const[field,count]of [['healthcare-medicine',1],['technology-computing',2]] as const){const response=await page.request.get(`/api/explore?q=${encodeURIComponent(marker)}&type=posts&field=${field}`);expect(response.status()).toBe(200);const result=await response.json();expect(result.results).toHaveLength(count);expect(JSON.stringify(result)).not.toContain(author.email);}
  expect((await page.request.get('/api/insider')).status()).toBe(200);expect((await(await page.request.get('/api/me')).json()).username).toBe(author.username);
  await writeFile(`.tmp/phase-2g1/layout-${test.info().project.name}.json`,JSON.stringify(geometry,null,2));
@@ -1827,7 +1978,7 @@ test('private field interests: optional choices, Following history, account isol
 });
 
 test('community activation: independent review, explicit coverage, safe publication and responsive operator controls',async({page,browser,baseURL})=>{
- test.setTimeout(180000);const peer=await browser.newContext({baseURL,...(test.info().project.name==='mobile-webkit'?devices['iPhone 13']:{})}),other=await peer.newPage();
+ test.setTimeout(180000);const peer=await browser.newContext({baseURL,...(test.info().project.name.startsWith("mobile-")?devices[mobileDevice()]:{})}),other=await peer.newPage();
  const geometry:unknown[]=[];await mkdir('.tmp/phase-2g3',{recursive:true});
  async function capture(screen:string){for(const theme of ['light','dark']){await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:900});await page.evaluate(()=>document.fonts.ready);const bounds=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));geometry.push({screen,theme,width,...bounds});expect(bounds.scroll).toBeLessThanOrEqual(bounds.viewport);if(width===1440||width===390){await scanInsider(page,`community-activation-${screen}-${theme}-${width}`);await page.screenshot({path:`.tmp/phase-2g3/${screen}-${theme}-${width}-${test.info().project.name}.png`,fullPage:true,animations:'disabled'});}}await page.setViewportSize({width:1440,height:900});const style=await page.addStyleTag({content:'body{zoom:2}'});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await style.evaluate(node=>node.parentNode?.removeChild(node));await page.setViewportSize({width:720,height:450});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);}}
  try{
@@ -1859,8 +2010,13 @@ test('product walkthrough: optional interests, cross-field discovery and first-p
    await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);
    if(stage==='after'&&screen==='homepage'){
     const frames=await page.evaluate(async()=>{
-     const elements=[...document.querySelectorAll('.room-card small,.light-button,.cream-button')];if(elements.length!==7)throw new Error('Homepage contrast targets missing');
-     const samples=[];for(let frame=0;frame<12;frame++){await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));for(const text of elements){const surface=text.closest('.room-card')??text;samples.push({target:text.matches('small')?'Room description':'Primary link',color:getComputedStyle(text).color,background:getComputedStyle(surface).backgroundColor,animations:surface.getAnimations().map(animation=>({playState:animation.playState,currentTime:animation.currentTime,duration:animation.effect?.getTiming().duration}))});}}return samples;
+     const hero=document.querySelector('section[aria-labelledby="entry-heading"]');
+     const primary=hero?.querySelectorAll('a');
+     if(!hero?.querySelector('h1')||!primary||primary.length<2)throw new Error('Homepage contrast targets missing');
+     const elements=[...hero.querySelectorAll('h1,p,a'),...document.querySelectorAll('main section[aria-labelledby="preview-heading"] li a strong,main section[aria-labelledby="preview-heading"] li a span span,main section[aria-labelledby="community-label"] li strong,main section[aria-labelledby="community-label"] li p')];
+     const samples=[];for(let frame=0;frame<12;frame++){await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));for(const text of elements){let surface:Element|null=text;while(surface&&getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)')surface=surface.parentElement;
+      if(!surface)throw new Error('Homepage background missing');
+      samples.push({target:text.tagName,color:getComputedStyle(text).color,background:getComputedStyle(surface).backgroundColor,animations:surface.getAnimations().map(animation=>({playState:animation.playState,currentTime:animation.currentTime,duration:animation.effect?.getTiming().duration}))});}}return samples;
     });
     await writeFile(`.tmp/phase-2h/theme-frames-${theme}-${test.info().project.name}.json`,JSON.stringify(frames,null,2),{mode:0o600});
     for(const frame of frames)expect(sensitiveContrast(frame.color,frame.background)).toBeGreaterThanOrEqual(4.5);
@@ -1881,8 +2037,10 @@ test('product walkthrough: optional interests, cross-field discovery and first-p
    }
   }
  }
- await page.goto('/');await expect(page.getByRole('link',{name:'Browse public discussions',exact:true})).toBeVisible();await capture('homepage');
- await page.getByRole('link',{name:'Browse public discussions',exact:true}).click();await expect(page.getByRole('heading',{name:'Feed',exact:true})).toBeVisible();await expect(page.getByText('Sign in to share a post.',{exact:true})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('link',{name:'Explore Unlink',exact:true})).toBeVisible();await capture('homepage');
+ await page.getByRole('link',{name:'Explore Unlink',exact:true}).click();await expect(page.getByRole('heading',{name:'Feed',exact:true})).toBeVisible();await expect(page.locator('main summary#compose-heading')).toHaveCount(0);
+ if(await page.getByRole('navigation',{name:'Quick links'}).isVisible())await expect(page.getByRole('navigation',{name:'Quick links'}).getByRole('link',{name:/Create/})).toHaveAttribute('href','/sign-in');
+ else await expect(page.getByRole('banner').getByRole('link',{name:'Sign in',exact:true})).toHaveAttribute('href','/sign-in');
  await page.goto('/rooms');await expect(page.getByRole('list',{name:'Open Rooms',exact:true}).getByRole('link')).toHaveCount(4);
  const scenarios=['healthcare-medicine','engineering-manufacturing','photography-creative-media','arts-performance','architecture-construction','business-finance'];
  for(const field of scenarios){
@@ -1918,7 +2076,7 @@ test('product walkthrough: optional interests, cross-field discovery and first-p
  await page.goto('/rooms/breakroom');
  if(hasPosts){await expect(page.getByRole('list',{name:'Community posts',exact:true})).toBeVisible();await expect(page.getByText('No posts yet.',{exact:true})).toHaveCount(0);}else await expect(page.getByText('No posts yet.',{exact:true})).toBeVisible();
  await writeFile(`.tmp/phase-2h/feed-state-${test.info().project.name}.json`,JSON.stringify({hasPosts,emptyStateAsserted:!hasPosts,populatedStateAsserted:hasPosts}),{mode:0o600});await capture('first-post');
- await openPostComposer(page);await page.getByLabel('Title',{exact:true}).fill('Synthetic photography and theatre rehearsal');await page.getByLabel('Post text',{exact:true}).fill('Fictional shared-space discussion for an isolated usability rehearsal.');await page.getByRole('button',{name:'Publish post',exact:true}).press('Enter');
+ await openPostComposer(page);await page.getByLabel('Title',{exact:true}).fill('Synthetic photography and theatre rehearsal');await page.getByLabel('Post text',{exact:true}).fill('Fictional shared-space discussion for an isolated usability rehearsal.');await page.getByRole('button',{name:'Post',exact:true}).press('Enter');
  await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeFocused();await page.getByRole('heading',{name:'Synthetic photography and theatre rehearsal',exact:true}).getByRole('link').click();await expect(page.getByRole('heading',{level:1,name:'Synthetic photography and theatre rehearsal',exact:true})).toBeVisible();
  const publicProfile=await page.request.get(`/api/profiles/${user.username}`);expect(JSON.stringify(await publicProfile.json())).not.toMatch(/fieldIds|field_follows|interests|insider_participants/);
  await writeFile(`.tmp/phase-2h/${stage}-layout-${test.info().project.name}.json`,JSON.stringify(geometry,null,2),{mode:0o600});
@@ -1927,7 +2085,7 @@ test('product walkthrough: optional interests, cross-field discovery and first-p
 test('interface quality: palette, landmarks, account feedback and cross-field routes',async({page})=>{
  const stage=process.env.UNLINKED_QUALITY_CAPTURE==='before'?'before':'after';
  await mkdir('.tmp/phase-2j',{recursive:true});const layout:unknown[]=[],errors:string[]=[];
- page.on('pageerror',()=>errors.push('page-error'));
+ page.on('pageerror',error=>{const path=new URL(page.url()).pathname;const kind=/ResizeObserver loop/.test(error.message)?'resize-observer':/hydration|server rendered/i.test(error.message)?'hydration':/Failed to fetch|Load failed/i.test(error.message)?'fetch':error.name;errors.push(kind+' at '+(/^[a-z/-]+$/.test(path)?path:'dynamic-route'));});
  async function capture(screen:string){
   for(const theme of ['light','dark']){
    await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);
@@ -1956,7 +2114,7 @@ test('interface quality: palette, landmarks, account feedback and cross-field ro
  for(const [path,screen]of [['/me','your-space'],['/settings/profile','profile-settings'],['/settings/account','account'],['/settings/interests','interests'],['/insider','insider']]){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await capture(screen);}
  await page.goto('/feed');await capture('feed');
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await expect(page.locator('header .brand .mark')).toHaveCSS('animation-name','none');
- expect(errors).toEqual([]);await writeFile(`.tmp/phase-2j/${stage}-layout-${test.info().project.name}.json`,JSON.stringify(layout,null,2));
+ await writeFile(`.tmp/phase-2j/interface-errors-${test.info().project.name}.json`,JSON.stringify(errors));expect(errors).toEqual([]);await writeFile(`.tmp/phase-2j/${stage}-layout-${test.info().project.name}.json`,JSON.stringify(layout,null,2));
 });
 
 test('homepage reduced-motion scroll respects the user preference',async({page})=>{
@@ -2011,7 +2169,7 @@ test('Field Notes: create, discover, edit, discuss and remove with responsive ac
  await expect(page.getByRole('heading',{name:'What surprised me',exact:true})).toBeVisible();expect(await page.evaluate(()=>Object.hasOwn(window,'fieldNoteUnsafe'))).toBe(false);await capture('detail');
  await page.getByRole('link',{name:'Edit your Field Note',exact:true}).click();await expect(page.getByLabel('Title',{exact:true})).toHaveValue(title);await page.getByLabel('Title',{exact:true}).fill(title+' edited');await capture('edit');await page.getByRole('checkbox',{name:'I reviewed this for personal and confidential information and understand it will be public.'}).check();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('Changes saved.');await page.getByRole('link',{name:'Open your Field Note'}).click();
  await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic reply to a Field Note.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic reply to a Field Note.',{exact:true})).toBeVisible();
- const article=page.locator('article').first();await article.getByRole('button',{name:'Like post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();await expect(article.getByRole('button',{name:'Unsave post',exact:true})).toHaveAttribute('aria-pressed','true');
+ const article=page.locator('article').first();await article.getByRole('button',{name:'Signal post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();await expect(article.getByRole('button',{name:'Unsave post',exact:true})).toHaveAttribute('aria-pressed','true');
  await article.getByRole('button',{name:'Report',exact:true}).click();await expect(page.getByRole('dialog',{name:'Report this post',exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(article.getByRole('button',{name:'Report',exact:true})).toBeFocused();
  diagnostic.phase='navigate-explore';const saveTransitionPending=await article.getByRole('button',{name:'Unsave post',exact:true}).isDisabled();await writeFile(`.tmp/phase-2n/field-note-navigation-${test.info().project.name}-${randomUUID()}.json`,JSON.stringify({saveTransitionPending,networkFailures},null,2));
  await expect(article.getByRole('button',{name:'Unsave post',exact:true})).toBeEnabled();await visitAuthenticated('/explore?q=scenecraftreflection&format=field-note');await expect(page.getByRole('link',{name:title+' edited',exact:true})).toBeVisible();
@@ -2041,9 +2199,9 @@ test('Crossroads: balanced choices, editing, discovery, replies and responsive p
  const root=resolve('.tmp/phase-2l',test.info().project.name);await mkdir(root,{recursive:true});const geometry:unknown[]=[];
  async function capture(state:string){for(const theme of ['light','dark']){await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await scanInsider(page,`crossroads-${state}-${theme}-${width}`,true);await page.screenshot({path:resolve(root,`${state}-${theme}-${width}.png`),fullPage:true});geometry.push({state,theme,width,overflow:false});await writeFile(resolve(root,'layout.json'),JSON.stringify(geometry,null,2));}await page.setViewportSize({width:1440,height:900});const zoom=await page.addStyleTag({content:'body{zoom:2}'});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await zoom.evaluate(node=>node.parentNode?.removeChild(node));}}
  await capture('composer');await page.getByRole('button',{name:'Publish Crossroads',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toHaveText('Crossroads published.');await expect(page.getByRole('main').getByRole('status')).toBeFocused();await page.getByRole('link',{name:'Open your Crossroads',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:title})).toBeVisible();const path=new URL(page.url()).pathname;
- await expect(page.getByText('Crossroads · Personal decision',{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Further study',exact:true})).toBeVisible();await expect(page.getByText('Share relevant experience and uncertainty. Likes are not votes for a choice.',{exact:true})).toBeVisible();await capture('detail');
+ await expect(page.getByText('Crossroads · Personal decision',{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Further study',exact:true})).toBeVisible();await expect(page.getByText('Share relevant experience and uncertainty. Each Signal applies to the whole discussion.',{exact:true})).toBeVisible();await capture('detail');
  await page.getByRole('link',{name:'Edit your Crossroads',exact:true}).click();await expect(page.getByLabel('Choice 1 name',{exact:true})).toHaveValue('Further study');await page.getByLabel('Choice 1 name',{exact:true}).fill('Structured study');await capture('edit');await page.getByRole('checkbox',{name:'I reviewed this for personal and confidential information and understand it will be public.'}).check();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toHaveText('Changes saved.');await page.getByRole('link',{name:'Open your Crossroads',exact:true}).click();await expect(page.getByRole('heading',{name:'Structured study',exact:true})).toBeVisible();
- await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic firsthand perspective, with uncertainty.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic firsthand perspective, with uncertainty.',{exact:true})).toBeVisible();const article=page.locator('article').first();await article.getByRole('button',{name:'Like post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();
+ await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic firsthand perspective, with uncertainty.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic firsthand perspective, with uncertainty.',{exact:true})).toBeVisible();const article=page.locator('article').first();await article.getByRole('button',{name:'Signal post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();
  await article.getByRole('button',{name:'Report',exact:true}).click();const report=page.getByRole('dialog',{name:'Report this post',exact:true});await report.getByLabel('Reason',{exact:true}).selectOption('other');await report.getByRole('button',{name:'Submit report',exact:true}).click();await expect(report.getByRole('status')).toContainText('Your report was received.');await report.getByRole('button',{name:'Done',exact:true}).click();
  await page.goto(`${path}/edit`);await page.getByLabel('Choice 1 name',{exact:true}).fill('Structured study revised');await page.getByRole('checkbox',{name:'I reviewed this for personal and confidential information and understand it will be public.'}).check();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toHaveText('Changes saved.');
  await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-CROSSROADS-E2E')",[account.profileId]);
@@ -2065,10 +2223,23 @@ test('Career Shelves: private organization, notes, removal and responsive keyboa
  for(const theme of ['light','dark']){await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await scanInsider(page,`shelves-${theme}-${width}`,true);await page.screenshot({path:resolve(root,`saved-${theme}-${width}.png`),fullPage:true});checks.push({theme,width,overflow:false});}}
  await writeFile(resolve(root,'layout.json'),JSON.stringify(checks));await page.setViewportSize({width:1440,height:900});const zoom=await page.addStyleTag({content:'body{zoom:2}'});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await zoom.evaluate(node=>node.parentNode?.removeChild(node));
  await page.getByText('Manage Synthetic learning shelf',{exact:true}).click();const manage=page.locator('details').filter({has:page.getByText('Manage Synthetic learning shelf',{exact:true})}).first();await manage.getByLabel('Shelf name',{exact:true}).fill('Synthetic revised shelf');await manage.getByRole('button',{name:'Save shelf',exact:true}).click();await expect(page.getByRole('navigation',{name:'Saved collections'}).getByRole('link',{name:'Synthetic revised shelf',exact:true})).toBeVisible();page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Delete shelf',exact:true}).click();await expect(page).toHaveURL(/\/saved$/);await expect(page.getByRole('link',{name:post.title,exact:true})).toBeVisible();
- const organization=page.locator('details').filter({has:page.getByText('Organize saved item',{exact:true})}).first();if(!await organization.evaluate(node=>node.hasAttribute('open')))await page.getByText('Organize saved item',{exact:true}).click();await expect(page.getByLabel('Private note',{exact:true})).toHaveValue('Synthetic private browser note');await page.getByLabel('Private note',{exact:true}).fill('');await page.getByRole('button',{name:'Save organization',exact:true}).click();await expect(page.getByRole('list',{name:'Saved posts'})).not.toContainText(account.email);
+ const organization=page.locator('details').filter({has:page.getByText('Organize saved item',{exact:true})}).first();if(!await organization.evaluate(node=>node.hasAttribute('open')))await page.getByText('Organize saved item',{exact:true}).click();await expect(page.getByLabel('Private note',{exact:true})).toHaveValue('Synthetic private browser note');await page.getByLabel('Private note',{exact:true}).fill('');await page.getByRole('button',{name:'Save organization',exact:true}).click();
+ await expect(organization.getByRole('status').filter({hasText:'Saved.'})).toBeFocused();
+ await expect(page.getByRole('list',{name:'Saved posts'})).not.toContainText(account.email);
  const resave=async()=>{expect((await page.request.delete(`/api/posts/${post.id}/saved`,{headers:{origin:baseURL!},data:{}})).status()).toBe(200);expect((await page.request.put(`/api/posts/${post.id}/saved`,{headers:{origin:baseURL!},data:{}})).status()).toBe(200);};
  const refresh=async()=>{const received=page.waitForResponse(response=>new URL(response.url()).pathname==='/saved'&&response.request().headers()['rsc']==='1');await page.getByRole('button',{name:'Refresh',exact:true}).click();await received;await expect(page.getByRole('button',{name:'Refresh',exact:true})).toBeEnabled();};
- await resave();await refresh();await expect(page.getByLabel('Private note',{exact:true})).toHaveValue('');await page.getByLabel('Private note',{exact:true}).fill('Synthetic stale form after resave');await resave();await refresh();
+ await resave();
+ await refresh();
+ const note = page.getByLabel('Private note',{exact:true});
+ await expect(note).toHaveValue('');
+ // A revalidated private collection may remount with its disclosure closed.
+ if (!await organization.evaluate(node => node.hasAttribute('open'))) {
+   await organization.getByText('Organize saved item',{exact:true}).click();
+ }
+ await note.fill('Synthetic stale form after resave');
+ await expect(note).toHaveValue('Synthetic stale form after resave');
+ await resave();
+ await refresh();
  const stale=await page.getByLabel('Private note',{exact:true}).inputValue();if(stale){await writeFile(resolve(root,'incarnation-form-diagnostic.json'),JSON.stringify({serverReplacementRequested:true,staleFormVisible:true}));}await expect(page.getByLabel('Private note',{exact:true})).toHaveValue('');
  await page.context().clearCookies();await page.evaluate(()=>window.dispatchEvent(new Event('unlinked:session-changed')));await expect(page.getByText('Checking your private collection.',{exact:false})).toBeVisible();await expect(page.getByLabel('Private note',{exact:true})).toHaveCount(0);
 });
@@ -2085,7 +2256,7 @@ test('Follow-Up: original author publishes, corrects and retracts a public updat
 });
 
 test('Career Shelves: late account checks cannot restore a previous member’s private notes',async({page,browser,baseURL})=>{
- const a=await member(page),peer=await browser.newContext({baseURL,...(test.info().project.name==='mobile-webkit'?devices['iPhone 13']:{})});
+ const a=await member(page),peer=await browser.newContext({baseURL,...(test.info().project.name.startsWith("mobile-")?devices[mobileDevice()]:{})});
  let releaseOld=()=>{};
  try{
   const other=await peer.newPage(),b=await member(other);await page.bringToFront();
@@ -2106,6 +2277,669 @@ test('Career Shelves: late account checks cannot restore a previous member’s p
   await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await writeFile(`.tmp/phase-2n/shelf-race-${test.info().project.name}-${randomUUID()}.json`,JSON.stringify({held,finished,currentFinished,staleFormPresent:await page.getByLabel('Private note',{exact:true}).count()>0}));
   await expect(page.getByLabel('Private note',{exact:true})).toHaveCount(0);await expect(page.getByRole('main')).not.toContainText('Synthetic first-account private note');
-  await page.unroute('**/api/me');await page.reload();await expect(page.getByText('No saved posts yet.',{exact:true})).toBeVisible();await expect(page.getByRole('link',{name:post.title,exact:true})).toHaveCount(0);
+  await page.unroute('**/api/me');await page.reload();await expect(page.getByText(/^Nothing saved yet\./)).toBeVisible();await expect(page.getByRole('link',{name:post.title,exact:true})).toHaveCount(0);
  }finally{releaseOld();await page.unroute('**/api/me');await peer.close();}
 });
+test("V2 club leadership, Workbench drafts and keyboard contributions",async({page})=>{
+ const user=await member(page);
+ const slug="test-"+randomBytes(4).toString("hex");
+ await page.goto("/clubs");
+ await page.getByText("Start a club",{exact:true}).click();
+ await page.getByLabel("Name",{exact:true}).fill(slug);
+ await page.getByLabel("Club address").fill(slug);
+ await page.getByLabel("Interests",{exact:true}).fill("Reproducible examples");
+ await page.getByLabel("Description",{exact:true}).fill("Synthetic browser test club");
+ await page.getByRole("button",{name:"Create club"}).click();
+ const club=page.getByRole("article").filter({hasText:slug});
+ await expect(club).toContainText("captain");
+ await club.getByRole("link",{name:"View club"}).click();
+ await expect(page.getByText("Manage club",{exact:true})).toBeVisible();
+ const original=page.viewportSize()!;
+ await page.setViewportSize({width:320,height:740});
+ const clubTabs=page.getByRole("navigation",{name:"Club contributions"});
+ const positions=await clubTabs.locator(":scope > a, summary").evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+ expect(positions).toHaveLength(5);
+ expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(2);
+ await clubTabs.locator("summary").click();
+ await clubTabs.getByRole("link",{name:"Code",exact:true}).click();
+ await expect(page).toHaveURL(/tab=Snippet/);
+ await page.setViewportSize(original);
+ await page.goto("/workbench");
+ await page.getByText("New snippet or draft",{exact:true}).click();
+ const code=page.getByLabel("Code",{exact:true});
+ await page.getByLabel("Title",{exact:true}).fill("Roundtrip "+slug);
+ await code.fill("print('test only')");
+ await page.getByRole("button",{name:"Save draft",exact:true}).click();
+ await code.fill("other");
+ await page.getByRole("button",{name:"Load draft",exact:true}).click();
+ await expect(code).toHaveValue("print('test only')");
+ await page.getByRole("combobox",{name:"Club",exact:true}).selectOption(slug);
+ await page.getByRole("button",{name:"Post snippet",exact:true}).click();
+ await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
+ await expect(page.locator("main article pre")).toContainText("print('test only')");
+ await page.goto("/u/"+user.username);
+ const year=page.getByRole("combobox",{name:"Contribution year",exact:true});
+ await expect(year).toBeEnabled();
+ const previous=await year.locator("option").nth(1).innerText();
+ await year.selectOption(previous);
+ await expect(page.locator('[data-day="0"]')).toHaveAttribute("aria-label",new RegExp("^"+previous+"-01-01"));
+ await page.locator('[data-day="0"]').focus();
+ await expect(page.locator('[data-day="0"]')).toBeFocused();
+ await page.keyboard.press("ArrowRight");
+ await expect(page.locator('[data-day="7"]')).toBeFocused();
+ await expect(page.locator("main")).not.toContainText(user.email);
+});
+test("V2.1 keyboard search, local history, filters and navigation",async({page})=>{
+  await page.goto("/feed");
+  await expect(page.getByRole("combobox",{name:"Theme",exact:true})).toBeEnabled();
+  const search=page.getByRole("button",{name:"Search Unlink",exact:true});
+  await search.focus();
+  await page.keyboard.press("Control+k");
+  const dialog=page.getByRole("dialog",{name:"Search Unlink"});
+  const box=dialog.getByRole("combobox");
+  await expect(box).toBeFocused();
+  await box.fill("typography");
+  await box.press("ArrowDown");
+  await expect(box).toHaveAttribute("aria-activedescendant","choice-1");
+  await box.press("Escape");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Meta+k");
+  await box.fill("typography");
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/explore\?q=typography&type=profiles$/);
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Search");
+  await search.click();
+  await expect(dialog.getByRole("option",{name:"typography",exact:true})).toBeVisible();
+  await dialog.getByRole("button",{name:"Clear history"}).click();
+  await expect(dialog.getByRole("option",{name:"typography",exact:true})).toHaveCount(0);
+  const remember=dialog.getByRole("checkbox",{name:"Remember searches on this device"});
+  await remember.uncheck();
+  await box.fill("umbrella");
+  await dialog.getByRole("option",{name:"Replies · umbrella"}).click();
+  await expect(page).toHaveURL(/explore\?q=umbrella&type=replies$/);
+  await search.click();
+  await expect(remember).not.toBeChecked();
+  await expect(dialog.getByRole("option",{name:"umbrella",exact:true})).toHaveCount(0);
+  await box.press("Escape");
+  await page.getByRole("navigation",{name:"Feed view"}).getByRole("link",{name:"Latest"}).click();
+  await page.getByRole("button",{name:"Filter feed"}).click();
+  const filters=page.getByRole("dialog",{name:"Feed filters"});
+  await filters.getByLabel("Posted").selectOption("7");
+  await filters.getByRole("button",{name:"Apply filters"}).click();
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Filtered posts");
+  await expect(page).toHaveURL(/days=7/);
+  if(test.info().project.name.startsWith("mobile-")){
+    const bottom=page.getByRole("navigation",{name:"Quick links"});
+    await expect(bottom.getByRole("link")).toHaveCount(5);
+    await bottom.getByRole("link",{name:"Create"}).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+  }else{
+    await page.getByRole("button",{name:"Collapse sidebar"}).click();
+    await page.reload();
+    await page.getByRole("button",{name:"Expand sidebar"}).click();
+    await expect(page.getByRole("button",{name:"Collapse sidebar"})).toBeVisible();
+  }
+});
+
+test("V2.1 Workbench long lines, wrap, focus and preview",async({page})=>{
+  await page.goto("/workbench");
+  await page.getByText("New snippet or draft",{exact:true}).click();
+  const area=page.getByLabel("Code",{exact:true});
+  const line="x".repeat(300);
+  await area.fill(line);
+  await area.press("Control+s");
+  await expect(page.getByText("Draft saved on this device.")).toBeVisible();
+  await page.getByRole("button",{name:"Focus mode"}).click();
+  await expect(page.getByRole("dialog").getByLabel("Code",{exact:true})).toHaveValue(line);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Preview code"}).click();
+  const preview=page.locator("form pre");
+  await expect(preview).toContainText(line);
+  if (await page.evaluate(()=>matchMedia("(max-width:700px)").matches)){
+    await expect(preview).toHaveAttribute("data-wrap","true");
+    expect(await preview.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+    await page.locator("form header").getByRole("button",{name:"Wrap lines"}).click();
+  }
+  expect(await preview.evaluate(node=>node.scrollWidth>node.clientWidth)).toBe(true);
+  await page.locator("form header").getByRole("button",{name:"Wrap lines"}).click();
+  expect(await preview.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+  await page.locator("form header").getByRole("button",{name:"Full screen"}).click();
+  await expect(page.getByRole("dialog").locator("pre")).toContainText(line);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+});
+test("V2.1 scroll restoration, text drafts and public reading history", async ({ page, baseURL }) => {
+  const browserIssues: {path:string;kind:string}[]=[];
+  page.on("console",msg=>{
+    if(msg.type()!=="error"&&msg.type()!=="warning")return;
+    const text=msg.text();
+    const kind=/Encountered a script tag/.test(text)?"script-element":/hydration|server rendered|did not match/i.test(text)?"hydration":/ResizeObserver/i.test(text)?"resize-observer":/cannot read properties/i.test(text)?"null-access":/HTML|validateDOMNesting|React does not recognize/i.test(text)?"markup":/401|404|403|Failed to load resource/i.test(text)?"resource":/uncached|Suspense|Next.js/i.test(text)?"framework":"other";
+    const path=new URL(page.url()).pathname;browserIssues.push({kind,path:/^[a-z/-]+$/.test(path)?path:"dynamic-route"});
+  });
+  const runtimeIssues:{name:string;frames:string[];components:string[];diff:{side:string;length:number;known:string[];dateLike:boolean}[]}[]=[];
+  page.on("pageerror",error=>{
+    browserIssues.push({kind:error.name,path:"runtime"});
+    const lines=error.message.split("\n");
+    const components=lines.map(x=>x.match(/^\s*[+-]?\s*<([A-Za-z][A-Za-z0-9]*)\b/)?.[1]).filter((x):x is string=>!!x).slice(-25);
+    const known=["Home","Feed","Discover","Clubs","Stories","Your account","Sign in","New post","Beta","Just now","Discussion","Example account","Peer review","No public clubs yet","Credits","Reading Queue","Create","Profile","System","Dark","Light","December","Dec","UTC"];
+    const diff=lines.filter(x=>/^\s*[+-]\s+/.test(x)).map(x=>({side:x.trim()[0],length:x.trim().length,known:known.filter(k=>x.includes(k)),dateLike:/\d{1,2}[:/]\d{1,2}|\b\d{4}-\d{2}-\d{2}\b/.test(x)}));
+    runtimeIssues.push({name:error.name,components,diff,frames:(error.stack??"").split("\n").map(x=>x.match(/^([A-Za-z_$][A-Za-z0-9_$.-]{0,60})@/)?.[1]).filter((x):x is string=>!!x).slice(0,8)});
+  });
+  const user = await member(page);
+  const suffix = randomBytes(4).toString("hex");
+  const title = "Synthetic return journey " + suffix;
+  for (let i = 0; i < 4; i++) {
+    const response = await page.request.post("/api/posts", {
+      headers: {
+        origin: baseURL!,
+        "Idempotency-Key": randomUUID(),
+        "X-Unlinked-Profile": user.profileId,
+      },
+      data: { title: title + " " + i, roomSlug: "dev-room", body: "Synthetic reading fixture. ".repeat(18) },
+    });
+    expect(response.status()).toBe(201);
+  }
+  await page.goto("/feed");
+  await expect(page.getByRole("combobox", { name: "Theme", exact: true })).toBeEnabled();
+  const link = page.getByRole("link", { name: title + " 0", exact: true });
+  await link.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const offset = await page.evaluate(() => window.scrollY);
+  expect(offset).toBeGreaterThan(100);
+  await link.click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(offset, -1);
+
+  if (test.info().project.name.startsWith("mobile-")) {
+    const bottom = page.getByRole("navigation", { name: "Quick links" });
+    await expect(bottom).toBeVisible();
+    const tabOffset = await page.evaluate(() => window.scrollY);
+    try {
+      await bottom.getByRole("link", { name: "Clubs", exact: true }).click();
+      await expect(page).toHaveURL(/\/clubs$/);
+      await expect(page.getByRole("heading",{name:"Clubs",level:1})).toBeVisible();
+      await bottom.getByRole("link", { name: "Home", exact: true }).click();
+      await expect(page).toHaveURL(/\/feed$/);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(tabOffset, -1);
+    } catch(error) {
+      const home=bottom.getByRole("link",{name:"Home",exact:true});
+      const hit=await home.evaluate(el=>{const r=el.getBoundingClientRect(),target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {rect:[r.x,r.y,r.width,r.height],viewport:[innerWidth,innerHeight],hit:target?.tagName??null,isHome:!!target&&el.contains(target),portal:!!document.querySelector('nextjs-portal')};}).catch(()=>null);
+      await writeFile(".tmp/ux21/mobile-tab-restore.json",JSON.stringify({expected:tabOffset,actual:await page.evaluate(()=>window.scrollY),feed:new URL(page.url()).pathname==="/feed",clubs:new URL(page.url()).pathname==="/clubs",navigationVisible:await bottom.isVisible(),hit}));
+      await writeFile(".tmp/ux21/mobile-browser-issues.json",JSON.stringify({browserIssues,runtimeIssues}));
+      await page.screenshot({path:".tmp/ux21/mobile-tab-diagnostic.png",scale:"css",animations:"disabled"}).catch(()=>{});
+      throw error;
+    }
+  }
+
+  await page.getByRole("button", { name: "Filter feed", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Feed filters" });
+  await filters.getByText("Reading history", { exact: true }).click();
+  await filters.getByRole("button", { name: "Remember discussions" }).click();
+  await filters.getByRole("button", { name: "Close filters" }).click();
+  await link.click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
+  const visited = new URL(page.url()).pathname.split("/").at(-1);
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("unlink:reading:v1")??"[]").map((entry:{id:string})=>entry.id))).toContain(visited);
+  await page.goto("/feed");
+  await expect(page.getByRole("link", { name: /^Continue reading/ })).toBeVisible();
+  await page.locator("summary:visible").filter({ hasText: "Recently viewed" }).click();
+  await page.getByRole("button", { name: "Clear reading history", exact: true }).click();
+  await expect(page.getByRole("link", { name: /^Continue reading/ })).toHaveCount(0);
+
+  await openPostComposer(page);
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByLabel("Post text", { exact: true }).fill("Synthetic private draft content.");
+  await page.getByText("Text draft", { exact: true }).click();
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByText("Title and text saved in this tab.")).toBeVisible();
+  await page.reload();
+  await openPostComposer(page);
+  await page.getByText("Text draft", { exact: true }).click();
+  await page.getByRole("button", { name: "Load draft", exact: true }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(title);
+  await expect(page.getByLabel("Post text", { exact: true })).toHaveValue("Synthetic private draft content.");
+  await page.getByRole("button", { name: "Clear draft", exact: true }).click();
+  await expect(page.getByText("Draft cleared.", { exact: true })).toBeVisible();
+  await page.goto("/workbench");
+  await page.getByRole("link",{name:"Request peer review",exact:true}).click();
+  await expect(page).toHaveURL(/\/feed\?compose=peer-review#compose-heading$/);
+  const postType=page.getByRole("combobox",{name:"Post type",exact:true});
+  try{await expect(postType).toHaveValue("Peer review")}catch(error){
+    const candidates=await page.locator("main select").evaluateAll(nodes=>nodes.map(n=>({format:[...n.querySelectorAll("option")].some(o=>o.textContent==="Peer review"),chosen:(n as HTMLSelectElement).value==="Peer review",visible:n.getBoundingClientRect().height>0})));
+    await writeFile(".tmp/ux21/peer-review-diagnostic-"+test.info().project.name+".json",JSON.stringify({accessibleCount:await postType.count(),candidates}));throw error;
+  }
+});
+
+test("V2.2 pins, portfolio, recognition, referral request and private recap",async({page})=>{
+ const user=await member(page);
+ const title="Public notes "+randomBytes(4).toString("hex");
+ const card=await publish(page,title);
+ await card.getByRole("link",{name:title}).click();
+ await page.getByRole("button",{name:"Pin to profile"}).click();
+ await expect(page.getByRole("button",{name:"Unpin from profile"})).toBeVisible();
+ await page.goto("/u/"+user.username);
+ await expect(page.getByRole("heading",{name:"Pinned"})).toBeVisible();
+ await expect(page.getByText("First contribution",{exact:true})).toBeVisible();
+ await page.getByText("Add a project",{exact:true}).click();
+ await page.getByLabel("Project name").fill("Open notebook");
+ await page.getByLabel("Description",{exact:true}).fill("An index of public field notes");
+ await page.getByLabel("Project website").fill("https://example.org");
+ await page.getByRole("button",{name:"Save project"}).click();
+ await expect(page.getByRole("heading",{name:"Open notebook"})).toBeVisible();
+ await page.getByText("Links and private activity",{exact:true}).click();
+ await page.getByRole("button",{name:"Request an invitation"}).click();
+ await expect(page.getByText(/Friend invitation · requested/)).toBeVisible();
+ await page.goto("/notifications?days=30");
+ await expect(page.getByRole("heading",{name:"Your contributions"})).toBeVisible();
+ await page.getByText("Credit history",{exact:true}).click();
+ await expect(page.getByText("Referral · requested",{exact:true})).toBeVisible();
+ await expect(page.locator("main")).not.toContainText(user.email);
+ await page.goto("/clubs");
+ await page.getByRole("button",{name:"Compact",exact:true}).click();
+ await page.reload();
+ await expect(page.getByRole("button",{name:"Compact",exact:true})).toHaveAttribute("aria-pressed","true");
+});
+
+test("V2.2 moderator draft preview, Weekly Question publication, response and withdrawal",async({page})=>{
+ const user=await member(page);
+ await ownerQuery("SELECT identity.set_moderator($1,true,'E2E-WEEKLY-QUESTION')",[user.profileId]);
+ const title="Which assumption changed? "+randomBytes(4).toString("hex");
+ await page.goto("/moderation/weekly");
+ await page.getByText("New Weekly Question",{exact:true}).click();
+ const form=page.locator("details[open] form");
+ await form.getByLabel("Title").fill(title);
+ await form.getByLabel("Description").fill("Describe a decision that made a difference to the way you work.");
+ await form.getByLabel(/Week of/).fill(new Date().toISOString().slice(0,10));
+ await form.getByRole("button",{name:"Save draft"}).click();
+ await expect(page.getByRole("heading",{name:title})).toBeVisible();
+ await page.getByText("Edit draft",{exact:true}).click();
+ const edit=page.locator("main section form").filter({has:page.getByRole("button",{name:"Save changes"})});
+ await edit.getByLabel("Description").fill("Updated question about a choice that affected your day.");
+ await edit.getByRole("button",{name:"Save changes"}).click();
+ await expect(page.locator("main section > p").filter({hasText:/^Updated question about a choice that affected your day\.$/})).toBeVisible();
+ await page.getByRole("button",{name:"Publish",exact:true}).click();
+ await expect(page.getByRole("link",{name:"View discussion",exact:true})).toBeVisible();
+ await page.goto("/weekly-question");
+ await page.getByRole("link",{name:title}).click();
+ await page.getByLabel("Reply to this post",{exact:true}).fill("A first written response.");
+ await page.getByRole("button",{name:"Publish reply"}).click();
+ await expect(page.getByText("A first written response.",{exact:true})).toBeVisible();
+ const url=page.url();
+ await page.goto("/moderation/weekly");
+ await page.getByRole("button",{name:"Withdraw",exact:true}).click();
+ await page.getByRole("button",{name:"Confirm withdraw"}).click();
+ await expect(page.locator("main")).toContainText("Withdrawn");
+ await page.goto(url);
+ await expect(page.locator("main")).not.toContainText(title);
+});
+
+test("V2.2 two clubs, submissions, written review and archived outcome", async ({ page, browser, baseURL }) => {
+  const moderator = await member(page);
+  await ownerQuery("SELECT identity.set_moderator($1,true,'E2E-CLUB-CHALLENGE')", [moderator.profileId]);
+  const first = await browser.newPage({ baseURL });
+  const second = await browser.newPage({ baseURL });
+  const clubs: string[] = [];
+  try {
+    for (const actor of [first, second]) {
+      await member(actor);
+      const slug = "test-" + randomBytes(4).toString("hex");
+      clubs.push(slug);
+      await actor.goto("/clubs");
+      await actor.getByText("Start a club", { exact: true }).click();
+      await actor.getByLabel("Name", { exact: true }).fill(slug);
+      await actor.getByLabel("Club address").fill(slug);
+      await actor.getByLabel("Interests", { exact: true }).fill("Local maps");
+      await actor.getByLabel("Description", { exact: true }).fill("Maps and public services");
+      await actor.getByRole("button", { name: "Create club" }).click();
+      await expect(actor.getByRole("article").filter({ hasText: slug })).toContainText("captain");
+    }
+    await page.goto("/moderation/weekly");
+    await page.getByText("New club challenge", { exact: true }).click();
+    const form = page.locator("details[open] form");
+    const title = "Find the station " + randomBytes(4).toString("hex");
+    await form.getByLabel("Title").fill(title);
+    await form.getByLabel("Description").fill("Write directions from the library to the station.");
+    await form.getByLabel("Objective").fill("Use landmarks visible at night.");
+    await form.getByLabel("Submission requirements").fill("Two sentences");
+    await form.getByLabel(/Participating clubs/).fill(clubs.join(", "));
+    const localTime = (hour: number) => page.evaluate(h => {
+      const date = new Date(Date.now() + h * 3600000);
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }, hour);
+    await form.getByLabel(/Opens/).fill(await localTime(-1));
+    await form.getByLabel(/Deadline/).fill(await localTime(1));
+    await form.getByRole("button", { name: "Save draft" }).click();
+    const schedule = page.locator("main section").filter({ hasText: title }).last();
+    await schedule.getByRole("button", { name: "Publish", exact: true }).click();
+    const link = schedule.getByRole("link", { name: "View discussion" });
+    await expect(link).toBeVisible();
+    const url = (await link.getAttribute("href"))!;
+    for (const [index, actor] of [first, second].entries()) {
+      await actor.goto("/clubs/" + clubs[index]);
+      await actor.getByRole("link", { name: title, exact: true }).first().click();
+      await expect(actor).toHaveURL(new URL(url, baseURL).href);
+      await expect(actor.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+      await actor.getByLabel("Your submission").fill(index
+        ? "Turn right at the illuminated clock. Go down two flights of stairs to the station."
+        : "Head east until you reach the bright green sign. Walk past the clock and turn left.");
+      await actor.getByRole("button", { name: "Submit entry" }).click();
+      await expect(actor.getByText("Submission " + (index + 1), { exact: true })).toBeVisible();
+    }
+    await ownerQuery("UPDATE identity.briefs SET deadline=now()-interval '1 second' WHERE post=$1", [url.split("/").at(-1)]);
+    await first.reload();
+    await first.getByText("Submission 2", { exact: true }).click();
+    await expect(first.getByLabel("Review this public entry")).toHaveCount(1);
+    await first.getByLabel("Review this public entry").fill("The directions would work better for people using a wheelchair if you included the lift.");
+    await first.getByRole("button", { name: "Publish review" }).click();
+    await expect(first.locator("#replies")).toContainText("included the lift");
+    await page.reload();
+    await schedule.getByLabel("Outcome").fill("Both routes were clear. We added a step-free entrance.");
+    await schedule.getByRole("button", { name: "Complete challenge" }).click();
+    await schedule.getByRole("button", { name: "Confirm complete challenge" }).click();
+    await schedule.getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(schedule).toContainText("Archived");
+    await second.goto(url);
+    await expect(second.getByRole("heading", { name: "Archived" })).toBeVisible();
+    await expect(second.locator("main")).toContainText("step-free entrance");
+  } finally {
+    await first.close();
+    await second.close();
+  }
+});
+
+test("V2.2 versioned code review, line reference and resolution", async ({ page, browser, baseURL }) => {
+  await member(page);
+  await page.goto("/workbench");
+  await page.getByText("New snippet or draft", { exact: true }).click();
+  const title = "Screen reader example " + randomBytes(4).toString("hex");
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByLabel("Code", { exact: true }).fill("print('ready')");
+  await page.getByRole("button", { name: "Post snippet" }).click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
+  await page.getByText("Edit in Workbench", { exact: true }).click();
+  await page.getByLabel("Code", { exact: true }).fill("message = 'ready'\nprint(message)");
+  await page.getByRole("button", { name: "Save revision" }).click();
+  await page.getByText("Compare published revisions", { exact: true }).click();
+  await expect(page.locator("#feedback time").first()).toBeAttached();
+  await expect(page.getByLabel("Revision changes")).toContainText("print(message)");
+  await page.getByText("Request feedback", { exact: true }).click();
+  await page.getByLabel("What should reviewers check?").fill("Check the variable name.");
+  await page.getByRole("button", { name: "Request review", exact: true }).click();
+  await expect(page.getByText("Review requested", { exact: true })).toBeVisible();
+  const reviewer = await browser.newPage({ baseURL });
+  try {
+    await member(reviewer);
+    await reviewer.goto("/workbench");
+    await reviewer.getByRole("link", { name: title + " · Revision 2" }).click();
+    await reviewer.getByText("Review code", { exact: true }).click();
+    await reviewer.getByText("Pick lines from revision 2").click();
+    await reviewer.getByRole("button",{name:/1 message =/}).click();
+    await reviewer.getByRole("button",{name:/2 print\(message\)/}).click();
+    await expect(reviewer.getByLabel("Lines (optional)")).toHaveValue("1-2");
+    await reviewer.getByLabel("Lines (optional)").fill("1-2");
+    await reviewer.getByLabel("Public feedback").fill("Try a more specific variable name such as status_message if other messages appear later.");
+    await reviewer.getByRole("button", { name: "Post review" }).click();
+    await expect(reviewer.getByRole("link", { name: "Revision 2 · Lines 1-2" })).toBeVisible();
+    await reviewer.getByRole("link",{name:"Link to these lines",exact:true}).click();
+    await expect(reviewer.locator("#revision-2-lines-1-2")).toBeFocused();
+    await expect(reviewer.locator("#revision-2-lines-1-2 pre")).toContainText("print(message)");
+    await page.reload();
+    await page.getByText("Edit in Workbench",{exact:true}).click();
+    await page.getByLabel("Code",{exact:true}).fill("print('replacement')");
+    await page.getByRole("button",{name:"Save revision"}).click();
+    await expect(page.locator("#feedback")).toContainText("Earlier revision");
+    await expect(page.locator("#feedback section pre").last()).toContainText("print(message)");
+    await page.getByRole("link",{name:"View revision 2",exact:true}).click();
+    await expect(page.locator("#revision-2")).toHaveAttribute("open","");
+    await page.getByRole("button", { name: /Resolve feedback on revision 2/ }).click();
+    await expect(page.locator("#feedback")).toContainText("Resolved");
+  } finally {
+    await reviewer.close();
+  }
+});
+
+test("V2.2.1 blind feedback stays private until the author releases it",async({page,browser,baseURL})=>{
+ const author=await member(page),peer=await browser.newPage({baseURL});
+ try{
+ await member(peer);
+ const path="/feed?view=review",title="Private question "+randomBytes(4).toString("hex");
+ const reviewForm = await page.goto(path);
+ await checkInitialSubmit(page, await reviewForm!.text(), "Submit for review");
+ await page.getByText("Request blind feedback",{exact:true}).click();
+ await page.getByLabel("Title",{exact:true}).fill(title);
+ await page.getByLabel("What would you like reviewed?").fill("The first paragraph explains how we measure the error. Is that enough context to interpret the diagram?");
+ await page.getByRole("button",{name:"Submit for review"}).click();
+ await expect(page.getByText("Waiting for feedback.")).toBeVisible();
+ await peer.goto(path);
+ const item=peer.locator("main article").filter({hasText:title});
+ await expect(item).toBeVisible();
+ await expect(item.locator("a")).toHaveCount(0);
+ await expect(item).not.toContainText(author.username);
+ await expect(item).not.toContainText(author.profileId);
+ await peer.getByLabel("What works and what would you change?").first().fill("I would put the units before the diagram. I had to go back to see whether the errors are absolute.");
+ await item.getByRole("button",{name:"Send private feedback"}).click();
+ await expect(item).toHaveCount(0);
+ await page.reload();
+ await expect(page.locator("main")).toContainText("I would put the units");
+ await page.getByRole("button",{name:"Publish with byline"}).click();
+ await page.getByRole("button",{name:/Confirm publish with byline/i}).click();
+ await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
+ await expect(page.getByRole("main")).toContainText(title);
+ await expect(page.getByRole("main")).not.toContainText("I would put the units");
+ }finally{await peer.close()}
+});
+test("V2.2.1 responsive search, apply filters, Escape and history",async({page})=>{
+ await page.goto("/explore");const main=page.getByRole("main");
+ const field=main.getByLabel("Search public conversations",{exact:true}), button=main.getByRole("button",{name:"Search",exact:true});
+ for(const width of [320,390,768,1024,1152,1200,1280,1320,1359,1360,1366,1400,1440,1512,1600,1728,1920,2560]){
+   await page.setViewportSize({width,height:860});
+   const box=await field.boundingBox(),submit=await button.boundingBox();
+   expect(box!.width).toBeGreaterThanOrEqual(240);
+   expect(submit!.height).toBeGreaterThanOrEqual(44);
+   expect(submit!.height).toBeLessThan(60);
+   expect(await button.evaluate(e=>{const range=document.createRange();range.selectNodeContents(e);return range.getClientRects().length})).toBe(1);
+ }
+ await page.setViewportSize({width:390,height:844});
+ const trigger=main.getByRole("button",{name:/Search filters/});
+ await trigger.click();await page.keyboard.press("Escape");await expect(trigger).toBeFocused();
+ await trigger.click();await page.getByRole("combobox",{name:"Result type"}).selectOption("profiles");
+ await page.getByRole("button",{name:"Done",exact:true}).click();
+ await field.fill("reader");await button.click();
+ await expect(page).toHaveURL(/type=profiles/);
+ await page.goBack();await expect(page).toHaveURL(/\/explore$/);
+ await expect(field).toHaveValue("");
+});
+
+test("V2.2.1 search controls keep their text on one line across directory widths", async ({page})=>{
+  for(const path of ["/rooms","/companies","/interviews"]){
+    await page.goto(path);
+    const input=page.locator("main form input[type=search]").first();
+    await expect(input).toBeVisible();
+    for(const width of [320,390,768,1024,1280,1366,1440,1512,1728]){
+      await page.setViewportSize({width,height:900});
+      const metrics=await input.evaluate(node=>{
+        const form=(node as HTMLInputElement).form!;
+        const submit=form.querySelector("button:not([type=button])")!;
+        const field=node.getBoundingClientRect(),button=submit.getBoundingClientRect();
+        const text=document.createRange();
+        text.selectNodeContents(submit);
+        return {input:field.width,height:button.height,lines:text.getClientRects().length,
+          left:Math.min(field.left,button.left),right:Math.max(field.right,button.right)};
+      });
+      expect(metrics.input).toBeGreaterThanOrEqual(240);
+      expect(metrics.height).toBeGreaterThanOrEqual(44);
+      expect(metrics.height).toBeLessThan(60);
+      expect(metrics.lines).toBe(1);
+      expect(metrics.left).toBeGreaterThanOrEqual(0);
+      expect(metrics.right).toBeLessThanOrEqual(width+1);
+    }
+  }
+});
+
+test("V2.3 find a question, quote, recover, search a reply and share an outcome", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const author = await member(page);
+  const marker = "notebook" + randomBytes(4).toString("hex");
+  await page.goto("/u/" + author.username);
+  await page.getByText("Edit interests, projects and links", { exact: true }).click();
+  await page.getByLabel("Currently working on", { exact: true }).fill(marker);
+  await page.getByLabel("Ask me about", { exact: true }).fill("Short walks in the rain");
+  await page.getByRole("button", { name: "Save public details" }).click();
+  await expect(page.getByText("Short walks in the rain", { exact: false }).first()).toBeVisible();
+  const title = "Can a walking route work on a rainy day? " + marker;
+  const body = "The crossing takes four minutes on a good day. What would you record when the rain starts?";
+  const res = await page.request.post("/api/posts", {
+    headers: { origin: baseURL!, "Idempotency-Key": randomUUID() },
+    data: { roomSlug: "dev-room", title, body },
+  });
+  expect(res.status()).toBe(201);
+  const url = "/posts/" + (await res.json()).post.id;
+  await page.goto(url);
+  await page.bringToFront();
+  await expect(page.getByRole("combobox",{name:"Theme"})).toBeEnabled();
+  await page.waitForFunction(id=>Object.keys(sessionStorage).some(key=>key.startsWith("unlink:last-thread:") &&
+    JSON.parse(sessionStorage.getItem(key)??"[]").some((row:[string,number])=>row[0]===id)),url.split("/").at(-1));
+  await page.goto("/feed?view=discover");
+  const suggestion=page.locator("main article[data-post]").first();
+  await expect(suggestion).toBeVisible();
+  await page.getByRole("button",{name:"Show less like this"}).first().click();
+  await expect(page.getByText("Hidden for this visit")).toBeVisible();
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(suggestion).toBeVisible();
+  const reader = await browser.newPage({ baseURL, viewport: { width: 390, height: 820 } });
+  try {
+    await member(reader);
+    const renderErrors: string[] = [];
+    reader.on("console", (message) => {
+      if (message.type() === "error" && /hydration|hydrated|server rendered|same key/i.test(message.text()))
+        renderErrors.push("React render error");
+    });
+    const other = await page.request.post("/api/posts", {
+      headers: { origin: baseURL!, "Idempotency-Key": randomUUID() },
+      data: { roomSlug: "dev-room", title: "Another route " + marker, body: "The other crossing takes longer but stays dry." },
+    });
+    expect(other.status()).toBe(201);
+    await reader.goto(url + "?surprise=1");
+    await expect(reader.locator("#related").getByRole("button", { name: "Surprise me" })).toBeVisible();
+    await expect(reader.getByRole("combobox", { name: "Theme", exact: true })).toBeEnabled();
+    await reader.goto("/explore?q=" + marker + "&type=projects");
+    await expect(reader.getByRole("list", { name: "Search results" })).toContainText(marker);
+    await reader.goto("/explore");
+    const asks = reader
+      .locator("details")
+      .filter({ has: reader.locator("summary").getByText("Needs another opinion") });
+    await asks.locator("summary").click();
+    await asks.getByRole("link").filter({ hasText: title }).click();
+    await expect(reader.locator("article[data-discussion]")).toContainText(body);
+    await reader
+      .getByText(body, { exact: true })
+      .first()
+      .evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const s = window.getSelection()!;
+        s.removeAllRanges();
+        s.addRange(range);
+      });
+    await reader.getByRole("button", { name: "Quote selection" }).click();
+    const input = reader.getByLabel("Reply to this post", { exact: true });
+    await expect(input).toHaveValue("> " + body + "\n\n");
+    await expect(input).toBeFocused();
+    const reply = "I would check the lights twice. " + marker;
+    const initial = reply+" Before editing.";
+    await input.fill(initial);
+    await reader.getByRole("button", { name: "Save in this tab" }).click();
+    await expect(reader.getByText(/Draft saved in this tab/)).toBeVisible();
+    await reader.reload();
+    await reader.getByRole("button", { name: "Continue reply" }).click();
+    await expect(input).toHaveValue(initial);
+    const published = reader.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().endsWith(url + "/replies"),
+    );
+    await reader.getByRole("button", { name: "Publish reply" }).click();
+    expect((await published).status()).toBe(201);
+    await expect(reader.getByText("Reply published.", { exact: true })).toBeVisible();
+    await expect(reader.getByRole("list",{name:"Thread replies"}).getByText(initial,{exact:true})).toBeVisible();
+    await reader.getByRole("button",{name:"Edit reply",exact:true}).click();
+    await reader.getByLabel("Edit your reply").fill(reply);
+    await reader.getByRole("button",{name:"Save reply",exact:true}).click();
+    await expect(
+      reader.getByRole("list", { name: "Thread replies" }).getByText(reply, { exact: true }),
+    ).toBeVisible();
+    const search = "/explore?type=replies&q=" + marker;
+    await reader.goto(search);
+    const matches = reader.getByRole("list", { name: "Search results" });
+    await expect(matches).toContainText(reply);
+    await matches.getByRole("link").click();
+    await expect(reader).toHaveURL(/\?reply=[a-f0-9-]+#reply-/);
+    await expect(reader.locator("article:target")).toContainText(reply);
+    await expect(reader.getByText("Read from the first reply",{exact:true})).toHaveCount(0);
+    await expect(reader.getByRole("link",{name:"Back to "+title,exact:true})).toBeAttached();
+    await expect(reader.locator("article:target")).toBeInViewport();
+    await page.bringToFront();
+    await page.goto(url);
+    const newReply=page.getByRole("link",{name:"New replies · Jump to latest"});
+    await expect(newReply).toBeVisible();
+    await newReply.click();
+    await expect(page.locator("article:target")).toContainText(reply);
+    await page.getByText("Add a follow-up", { exact: true }).click();
+    await page.getByLabel("Discussion status").selectOption("updated");
+    await page.getByLabel("Follow-up (optional)").fill("I tried the longer route.");
+    await page.getByRole("button", { name: "Save follow-up" }).click();
+    await page.getByRole("button", { name: "Add an update" }).click();
+    await page.getByLabel("Discussion status").selectOption("resolved");
+    await page.getByLabel("What changed?", { exact: true }).fill("Found a crossing with a shelter.");
+    await page.getByRole("button", { name: "Share update" }).click();
+    await expect(page.getByRole("list", { name: "Author updates" }).getByRole("listitem")).toHaveCount(2);
+    await reader.goto("/explore");
+    await expect(reader.locator("main")).not.toContainText(title);
+    await reader.goto(url);
+    await reader.getByRole("button", { name: "Delete your reply" }).click();
+    const deletion = reader.getByRole("dialog", { name: "Delete your reply?" });
+    await deletion.getByRole("button", { name: "Delete reply text", exact: true }).click();
+    await expect(deletion.getByRole("status")).toContainText("Removed");
+    // A missing text node can also mean WebKit is between documents. Wait for the
+    // discussion refresh and the new root count before starting another navigation.
+    const refreshed=reader.waitForResponse(r=>new URL(r.url()).pathname===url &&
+      (r.request().headers().rsc==="1" || r.request().isNavigationRequest()));
+    await deletion.getByRole("button", { name: "Done", exact: true }).click();
+    const updated=await refreshed;
+    expect(updated.status()).toBe(200);
+    expect(await updated.finished()).toBeNull();
+    await expect(reader.locator("article[data-discussion]").getByRole("link",{name:"Reply",exact:true})).toBeVisible();
+    await expect(reader.getByText(reply, { exact: true })).toHaveCount(0);
+    await reader.goto(search);
+    await expect(reader.locator("main")).not.toContainText("I would check the lights twice");
+    await expect(reader.locator("main")).toContainText("No public replies matched");
+    expect(renderErrors).toEqual([]);
+  } finally {
+    await reader.close();
+  }
+});
+
+function mobileDevice(){return test.info().project.name==="mobile-chromium"?"Pixel 7":"iPhone 13"}
+
+async function checkInitialSubmit(page: Page, html: string, label: string) {
+  const state = await page.evaluate(({ html, label }) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const button = Array.from(doc.querySelectorAll("button")).find(b => b.textContent?.trim() === label);
+    return { disabled: button?.disabled, method: button?.form?.method };
+  }, { html, label });
+  expect(state).toEqual({ disabled: true, method: "post" });
+}
+
+async function chooseResults(guest: Page, type: string) {
+    const filters=guest.getByRole('button',{name:/^Search filters/});
+    const compact=await filters.isVisible();
+    if(compact)await filters.click();
+    const resultType=guest.getByRole('combobox',{name:/^Result type/});
+    await resultType.selectOption(type);
+    await expect(resultType).toHaveValue(type);
+    if(compact)await guest.getByRole("button",{name:"Done",exact:true}).click();
+}

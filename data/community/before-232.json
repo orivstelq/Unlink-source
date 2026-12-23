@@ -1,0 +1,52 @@
+{
+  "v2:a125e45d70cdc087ac4bfbcd": {
+    "title": "Paper texture and perceived sharpness",
+    "body": "Same block, same ink, three papers. How could we hide the feel of the stock while keeping the prints at normal reading distance?"
+  },
+  "v2:10222eb2868b6a13ad48acbb": {
+    "title": "Can assembly instructions hide a design flaw?",
+    "body": "I’d photograph the first wrong turn in each assembly. If the same bracket ends up backward with three different sets of instructions, maybe we should change the bracket."
+  },
+  "v2:811541b2dc0adabb7148e15f": {
+    "title": "Soft jaws",
+    "body": "Machined a replacement pair of jaws for the vice. Both left. How’s your Friday going?",
+    "category": "mishaps"
+  },
+  "v2:5f853316cc1954ec750a75c1": {
+    "title": "Why is the smallest size missing?",
+    "body": "A cafe erased the small cup from its menu and kept selling it to people who asked. Now how do you estimate demand?"
+  },
+  "v2:b27ead4adfe1232f2d782219": {
+    "title": "Should the camera see its own bumper?",
+    "body": "I like having a fixed reference in the frame. My teammate wants the pixels back."
+  },
+  "v2:59fc8bc2df8a43876e0bbd15": {
+    "title": "Old notebooks",
+    "body": "Found a grammar I wrote last year. The only comment says ‘ask past me’. Would love to.",
+    "category": "observations"
+  },
+  "v2:b6b3f2bbe8772f52a17cd648/0": {
+    "body": "I got the loops bit eventually. The one that caught me was multiplying the time too, then adding it to the parent node and counting the same work twice."
+  },
+  "v2:32ab61ec8977d8b5e223ca2f/0": {
+    "body": "What does your callback know about the next buffer? Ours gets the time it's supposed to play. Saved us a week of guessing."
+  },
+  "v2:025ddb92c8d8ecd4423abc4d/0": {
+    "body": "I'd store both readings. With one catchall label you can't tell which context to collect."
+  },
+  "v2:e692d84c3912184b306485af/0": {
+    "body": "Depends. I'm usually looking for the one I made last Sunday. I'd be annoyed if the other one knocked it off the top."
+  },
+  "v2:56e487d3c162896944d24988/0": {
+    "body": "Give them a second square. Can they build a bigger one with the diagonals as sides?"
+  },
+  "v2:952bb1b10759a54822288e34/0": {
+    "body": "What’s the question? For events per hour I’d divide the total count by the total time. For a typical night out I’d want to see the nightly counts too."
+  },
+  "v2:360498f0ce42dd576d527678/0": {
+    "body": "Two cards. One for the market, one for the square. Put a date on the link."
+  },
+  "v2:2606a2e3a3bc6caf59824c5c/0": {
+    "body": "Two rows work until you’re reading on a phone and the lines wrap. I’d start a new pair of rows every five seconds and mark any call that carries over."
+  }
+}

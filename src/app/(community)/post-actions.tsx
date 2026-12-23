@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { REPORT_REASONS, reportInput } from "@/lib/moderation-policy";
 import type { Viewer } from "./community-controls";
@@ -18,7 +19,9 @@ export function PostActions({ postId, canDelete, viewer, reportable = true, kind
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState("");
   function open(next: typeof mode, button: HTMLButtonElement) {
-    opener.current = button; setMode(next); setMessage(""); setDone(false);
+    opener.current = button;
+    // Let the browser choose the first control of the requested dialog.
+    flushSync(() => { setMode(next); setMessage(""); setDone(false); });
     dialog.current?.showModal();
     requestAnimationFrame(() => {
       const modal=dialog.current,focused=document.activeElement;
@@ -58,7 +61,7 @@ export function PostActions({ postId, canDelete, viewer, reportable = true, kind
       <p id={`${id}-policy`}>{mode === "report" ? "Moderators can read your explanation. Your account identity is not shown to them. Avoid including private contact details or credentials." : kind === "reply" ? "Your reply text will be redacted. Other people’s replies remain, with an unavailable-parent marker. Minimal moderation records and backups may remain. This cannot be undone." : "The post and its thread will disappear from public views. Your text is redacted; other people’s replies remain under the closed-thread retention policy. Limited records and backups may remain. This cannot be undone."}</p>
       {(hasImages||hasVideo)&&<p>{hasVideo?mode==='report'?'This report covers the whole post, including every image, video and transcript. Mention the attachment number in your explanation if helpful.':'Attachments become unavailable immediately. Stored media bytes are queued for cleanup; backups and external copies may remain.':mode==='report'?'This report covers the whole post, including every image. Mention the image number in your explanation if helpful.':'Images become unavailable immediately. Stored image bytes are queued for cleanup; backups and external copies may remain.'}</p>}
       {!done && <form onSubmit={submit} aria-busy={pending}>
-        {mode === "report" && <><label htmlFor={`${id}-reason`}>Reason</label><select id={`${id}-reason`} name="reason" required disabled={pending} data-initial-focus>{Object.entries(REPORT_REASONS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select><label htmlFor={`${id}-explanation`}>Explanation (optional)</label><textarea id={`${id}-explanation`} name="explanation" disabled={pending} aria-describedby={`${id}-limit`}/><small id={`${id}-limit`}>Up to 1,000 characters.</small></>}
+        {mode === "report" && <><label htmlFor={`${id}-reason`}>Reason</label><select id={`${id}-reason`} name="reason" required disabled={pending} data-initial-focus>{Object.entries(REPORT_REASONS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select><label htmlFor={`${id}-explanation`}>Explanation (optional)</label><textarea id={`${id}-explanation`} name="explanation" disabled={pending} aria-describedby={`${id}-limit`}/><small id={`${id}-limit`}>Up to 1,000 characters.</small><Link href="/guidelines" target="_blank" rel="noreferrer">Community guidelines</Link></>}
         <div className={styles.tools}><button type="button" className={`${styles.button} ${styles.secondary}`} disabled={pending} onClick={close} data-initial-focus={mode === "delete" ? true : undefined}>Cancel</button><button className={styles.button} disabled={pending}>{pending ? "Saving…" : mode === "report" ? "Submit report" : hasVideo?'Delete post and attachments':hasImages?"Delete post and images":`Delete ${kind} text`}</button></div>
       </form>}
       <p ref={notice} tabIndex={-1} role={done ? "status" : "alert"}>{message}</p>

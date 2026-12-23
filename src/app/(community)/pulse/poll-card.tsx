@@ -51,7 +51,7 @@ export function PollCard({ poll, profileId }: { poll: PulsePoll; profileId: stri
       </li>)}
     </ul>}
     <p className={styles.feedback} ref={feedback} tabIndex={-1} role={error ? "alert" : "status"}>
-      {error || (poll.active && (voted || poll.voted) ? "Vote recorded. Check the archive after the poll closes." :
+      {error || (pending?"Recording vote…":poll.active && (voted || poll.voted) ? "Vote recorded. Check the archive after the poll closes." :
         !poll.active && !poll.results ? "Results are private because participation was too low." : "")}
     </p>
   </article>;

@@ -36,7 +36,7 @@ export async function publishPost(headers: Headers, input: Record<string, unknow
       UL404: [404, "That Room or company is unavailable."],
       UL409: [409, "This submission key was already used for different content."],
       UL410: [410, "That post is no longer available."],
-      UL429: [429, "You can publish five posts per minute. Please wait before posting again."],
+      UL424: [429, "No posting slots left in the last 24 hours."], UL429: [429, "You can publish five posts per minute. Please wait before posting again."],
       "22023": [400, "Enter a valid Room, title, and post text."],
     };
     const failure = code ? failures[code] : undefined;

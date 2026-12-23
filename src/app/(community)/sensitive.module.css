@@ -49,3 +49,13 @@
 .page details summary { cursor:pointer; min-height:44px; padding:10px 0; font-size:var(--type-nav); }
 .page :focus-visible,.dialog :focus-visible { outline:2px solid var(--focus); outline-offset:4px; }
 @media(max-width:600px) { .page .filter { grid-template-columns:minmax(0,1fr); } .filter button { justify-self:start; } .facts { grid-template-columns:minmax(0,1fr); gap:4px; } .facts dd { margin-bottom:8px; } }
+.destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.destinations a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

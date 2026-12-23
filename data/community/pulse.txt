@@ -1,0 +1,90 @@
+New tool, zero patience. Where do you start?|Examples|Reference|Error messages|I just try it
+You're walking home with two bags of shopping. Where do you really need a bench?|At the crossing|Halfway up the hill|Outside the library
+What's your trick for remembering someone's name at a noisy event?|Write it|Say it|Ask for the story
+The lab’s yours for the afternoon. What’s first?|Repeat a result|Try a hunch|Repair equipment|Read notebooks
+What makes you leave a talk early?|Too much background|No examples|Inaudible speaker|I always stay
+A meeting just gave you ten minutes of your life back. Where are you going?|Outside|Back to work|Find a colleague|Nowhere
+Assume you can put it back together. What are you opening up?|Clock|Camera|Keyboard|Bicycle hub
+Do you keep the first draft?|Always|Only on big projects|Rarely
+You found a field notebook in a drawer. What do you hope is on page one?|Map|Index|Question|Date and place
+Which sound would you miss most on your street?|Footsteps|Birds|Voices|Passing trains
+When do you actually call a side project done?|Someone uses it|I learn enough|I write it up|It never does
+Would you accept a longer commute for a private workspace?|Yes|Only a few days a week|No
+Someone's posted a very convincing graph. Where do your eyes go first?|Axes|Source|Caption|Overall shape
+It was working five minutes ago. What do you reach for?|Manual|Spare part|Notebook|Someone who knows it
+What would you borrow from a library of tools?|Sewing machine|Drill|Telescope|Audio recorder
+A friend has a pen hovering over your first sketch. How would you like them to give feedback?|Annotated draft|Live critique|Written questions|Side-by-side alternatives
+You can get rid of one of these waits forever. Which one?|A late train|Slow search|An uncertain queue|A long startup
+Do you sketch before writing code?|On paper|On screen|Only for tricky parts|Never
+The article ends just as it gets interesting. What would you add?|Open question|Sources|Worked example|Short recap
+How much would you share about an experiment that didn't work?|With full notes|With a short explanation|Only privately
+Which of these places has annoyed you enough to draw a better layout?|Kitchen|Classroom|Waiting room|Train carriage
+You know you wrote it down somewhere. How do you find it?|Date|Keyword|Location|Ask a friend
+What makes you stop scrolling and actually answer someone's question?|A concrete example|A diagram|A deadline|A failed attempt
+A friend offers to swap shifts for a week. Which one would you take?|Early morning|Midday|Evening|Overnight
+Everyone hates the working title. Who gets to name the feature?|People using it|People building it|An editor|A mixed group
+What's playing while you work?|Music|Room noise|Spoken audio|Silence
+What would you save from an old workshop?|Hand tools|Drawings|Work bench|Parts drawers
+Be honest, when do you try restoring a backup?|On a schedule|After changing storage|Before a move|I haven't yet
+You’ve read three paragraphs of a job ad. What are you still looking for?|Pay range|Typical week|Team structure|Selection process
+Your deadline just moved a week later. What gets the extra time?|Testing|Documentation|Accessibility|Rest
+How would you spend an hour with a local historian?|Walk a route|Read a map|Visit an archive|Record a story
+What do you do with a book you disagree with?|Write in it|Finish quietly|Discuss it|Put it down
+How many of your open tabs are actually for this task?|One|Two to five|Six to ten|I've lost count
+Think of the last thing you made. Which estimate was furthest off?|Duration|Cost|Demand|Maintenance
+Free sensor for your flat. What do you want to track?|Noise|Light|Power use|Air flow
+If nobody assigned desks, would you sit in the same spot every day?|Yes|Depends on the work|I'd rather move around
+Saturday class, materials included. What are you signing up for?|Bookbinding|Welding theory|Sound editing|Map reading
+Your result looks off by a factor of ten. First thing you check?|Units|Missing rows|Formula|Original notes
+You've got an afternoon in a new city and one page for your sketchbook. What are you drawing?|Street level|Plan|Section|Transit map
+What would get you to try another programming language this weekend?|One useful library|A colleague|A good tutorial|Curiosity
+No slides for the next hour. Still coming to the talk?|Gladly|For a short talk|I'd miss the visuals
+How much do you show people halfway through a project?|Short notes|Live walkthrough|Working draft|I wait
+It's the last ten minutes of a workshop. What would make it worth the trip?|A finished object|A technique|A reading list|A collaborator
+What makes you reopen a thread you’ve already read?|A follow-up|A disagreement|A useful explanation|A direct question
+When you go back for a second look at a photo, what are you looking at?|Light|Gesture|Background|Edges
+How do you keep track of all those ‘it's only a few bucks’ purchases?|By hand|Spreadsheet|Receipts|I don't
+A train journey takes an hour. What comes out of your bag?|Book|Laptop|Sketchbook|Nothing
+You get to put one puzzle on the back of a cereal box. Which kind?|Wordplay|Geometry|Logic|Estimation
+Would you repeat your first internship now?|For the people|For the work|I'd try another field|I never did one
+You’re hungry. What should come first in a recipe?|Time needed|Ingredients|Technique|Story
+You've got two hours to kill between lectures. What makes you stay in a spot?|Good light|Clear signs|Places to sit|Quiet corners
+How do you learn a new neighborhood?|Walk without a map|Follow errands|Ride a bus|Ask residents
+You’ve just closed the interview tab. What do you write down?|Questions|How it felt|What I learned|Next steps
+Whose job would you like to try for one shift?|Stage manager|Transit planner|Archivist|Machinist
+Your program takes ten minutes on a tiny file. Where do you start?|Measure more|Reduce the input|Swap the algorithm|Remove work
+When should the mic cut out on a lightning talk?|Three minutes|Five minutes|Ten minutes
+You’re moving tomorrow. Which box do you refuse to throw out?|Old notes|Broken tools|Unused drafts|Outdated books
+Would you let a student shadow you on a perfectly ordinary workday?|Any time|With notice|Only one task|No
+That paper you bookmarked six months ago. Which bit are you going back for?|Methods|Figures|Discussion|References
+A new cafe opens nearby. What brings you back?|Price|People|Seating|Food
+When does a prototype earn a name?|First sketch|First use|First public showing|After it breaks
+The app says the bus is due in two minutes. What makes you believe it?|Recent updates|Clear exceptions|Past experience|Live arrivals
+When do you read the release notes?|Every time|Before major changes|When something breaks|Never
+A friend is stuck on a project. What do they usually come to you for?|Review|Examples|Introductions|Listening
+Which of these needs a better ‘start here’ sign?|Ticket machine|Recycling bin|Parking meter|Library scanner
+What's your first move with an empty page?|Title|Outline|A messy sentence|Draw something
+Would you rather maintain one tool or make many small ones?|One tool|Many small ones|Alternate
+You were halfway through a really good idea. What happened?|Another idea|A message|Missing information|The end of the day
+You like both designs. How do you break the tie?|Ask users|Build both|Compare constraints|Sleep on it
+Which part of your last class could have used another hour?|First lesson|Practice time|Questions|Final review
+The person handing you a project has ten minutes left. What do you ask for?|Decision notes|Known bugs|A guided tour|Things to avoid
+Back from a site visit. What did you take 50 pictures of?|Context|Details|How people move|My own sketches
+Which label on a map can you do without?|Landmarks|Street names|Distances|I'd keep all three
+A good question comes up ten minutes into a lecture. What do you do with it?|Margin note|Task list|Save the page|Ask immediately
+Before you split the rent on a studio, what do you check first?|Storage|Opening hours|Noise rules|Shared equipment
+Who usually catches the mistake?|I do|A reader|A test|The person using it
+Would you move for a six-month project?|Yes|With housing covered|Only nearby|No
+You’ve got five minutes to present a year of research. Where do you start?|Strongest result|Biggest surprise|Baseline|Failure case
+Someone finally explained it in a way that clicked. How do you make it stick?|Retell it|Write it down|Draw it|Try it out
+You can fix one thing at a packed station. What’s it going to be?|Lighting|Announcements|Signs|Seating
+Which deadline would actually get that side project finished?|A public date|A promise to a friend|A personal target|None
+When do you ask for a second opinion?|Before starting|At the first obstacle|Before publishing|After feedback
+Someone posted a clever snippet. What do you wish they’d included?|Example input|Limitations|Alternative solution|Tests
+What makes a scrap of paper worth keeping for years?|Handwritten notes|Original context|A rare detail|Who kept it
+When you picture a sofa going round a tight corner, how do you work it out?|Mostly words|Mostly pictures|I use my hands|It varies
+How should a club choose its next project?|Member vote|Rotating choice|Open proposals|Pick at random
+Where do you tend to have an ‘oh hang on’ moment?|Reading|Teaching|Making things|Conversations
+Which files from your last project are still on your laptop?|Final files|Process notes|One artifact|Everything
+Would you show your first attempt alongside the final work?|Yes|Only with context|I'd show the result alone
+One more thread before bed. Which one are you opening?|A solved mystery|A new experiment|A career decision|A challenge

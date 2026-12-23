@@ -11,23 +11,23 @@ import { activeField } from "./fields";
 import { CommunityError } from "../community/errors";
 export async function publicProfile(username:string,target:DatabaseTarget) {
  const normalized=publicUsername(username);const db=await getContentDatabase(target);
- const [row]=await db.$queryRaw<{id:string;username:string;display_name:string|null;bio:string|null;created_at:Date;post_count:bigint}[]>`
- SELECT pr.id,pr.username,pr.display_name,pr.bio,pr.created_at,(SELECT count(*) FROM community.posts p WHERE p.profile_id=pr.id AND NOT p.is_reply AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.purged_at IS NULL AND EXISTS(SELECT 1 FROM community.rooms r WHERE r.id=p.room_id AND r.is_open)) AS post_count
+ const [row]=await db.$queryRaw<{id:string;username:string;example:boolean;archived:boolean;portfolio:Record<string,string>;affiliation:string|null;display_name:string|null;bio:string|null;created_at:Date;post_count:bigint}[]>`
+ SELECT pr.id,pr.username,pr.example,pr.archived,pr.portfolio,pr.affiliation,pr.display_name,pr.bio,pr.created_at,(SELECT count(*) FROM community.posts p WHERE p.profile_id=pr.id AND p.listed AND NOT p.is_reply AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.purged_at IS NULL AND EXISTS(SELECT 1 FROM community.rooms r WHERE r.id=p.room_id AND r.is_open)) AS post_count
  FROM community.profiles pr WHERE pr.username_normalized=${normalized} LIMIT 1`;
- const profile:PublicProfileDetails|null=row?{id:row.id,username:row.username,displayName:row.display_name,bio:row.bio,joinedAt:row.created_at.toISOString(),postCount:Number(row.post_count)}:null;
+ const profile:PublicProfileDetails|null=row?{id:row.id,username:row.username,...(row.example?{example:true,archived:row.archived,affiliation:row.affiliation}:{}),...(Object.keys(row.portfolio).length?{portfolio:row.portfolio}:{}),displayName:row.display_name,bio:row.bio,joinedAt:row.created_at.toISOString(),postCount:Number(row.post_count)}:null;
  return profile;
 }
 export async function profilePage(username:string,query:URLSearchParams,target:DatabaseTarget) {
  const normalized=publicUsername(username);const scope=`profile:${normalized}`;const options=parseFeedQuery(query,scope);
  const profile=await publicProfile(normalized,target);if(!profile)return null;
- const posts=await listPublicPosts({...options,profileId:profile.id,limit:options.limit+1},target);const more=posts.length>options.limit;if(more)posts.pop();const last=posts.at(-1);
+ const posts=await listPublicPosts({...options,showOutcomes:true,profileId:profile.id,limit:options.limit+1},target);const more=posts.length>options.limit;if(more)posts.pop();const last=posts.at(-1);
  return {profile,posts,nextCursor:more&&last?encodeFeedCursor(last,scope):null};
 }
 const sources:Record<SearchType,{from:string;document:string;select:string;filter:string}>={
  fields:{from:"community.fields p",document:"to_tsvector('simple'::regconfig,p.name||' '||p.description)",select:"p.name AS title,p.description AS summary,p.slug",filter:"p.status='active'"},
  companies:{from:"community.companies p",document:"community.company_document(p.name,p.industry,p.description,p.aliases)",select:"p.name AS title,COALESCE(p.description,p.industry,'') AS summary,p.slug",filter:"p.status<>'withdrawn'"},
  posts:{from:"community.posts p JOIN community.rooms r ON r.id=p.room_id",document:"to_tsvector('simple'::regconfig,p.title||' '||p.body)",select:"p.title,left(p.body,240) AS summary,p.id::text AS slug",filter:"NOT p.is_reply AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.purged_at IS NULL AND r.is_open"},
- profiles:{from:"community.profiles p",document:"to_tsvector('simple'::regconfig,p.username||' '||COALESCE(p.display_name,'')||' '||COALESCE(p.bio,''))",select:"p.username AS title,left(COALESCE(p.display_name,'')||' '||COALESCE(p.bio,''),240) AS summary,p.username_normalized AS slug",filter:"true"},
+ profiles:{from:"community.profiles p",document:"to_tsvector('simple'::regconfig,p.username||' '||COALESCE(p.display_name,'')||' '||COALESCE(p.bio,''))",select:"p.username AS title,left(COALESCE(p.display_name,'')||' '||COALESCE(p.bio,''),240) AS summary,p.username_normalized AS slug",filter:"NOT p.archived"},
  rooms:{from:"community.rooms p",document:"to_tsvector('simple'::regconfig,p.name||' '||p.description)",select:"p.name AS title,p.description AS summary,p.slug",filter:"p.is_open"},
 };
 export function discoveryInnerStatement(options:ReturnType<typeof discoveryQuery>) {

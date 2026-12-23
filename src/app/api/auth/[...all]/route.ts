@@ -1,7 +1,9 @@
 import { getAuth } from "../../../../server/auth/auth";
 import { json, mutationFailure, readMutation } from "../../../../server/auth/http";
 import { authSettings } from "../../../../lib/auth-policy";
-import { permitsBetaSignup } from "../../../../server/auth/beta-invites";
+import {createHash} from "node:crypto";
+import {getAuthDatabase,runtimeDatabaseTarget} from "@/server/db/clients";
+import { permitsBetaSignup, betaInviteDigest } from "../../../../server/auth/beta-invites";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,6 +35,16 @@ export async function POST(request: Request, context: { params: Promise<{ all: s
         (path === "reset-password" && ((data.newPassword as string).length < 12 || (data.newPassword as string).length > 128))) return json({ message: "Check the submitted fields." }, 400);
     if (path === "sign-up/email" && !permitsBetaSignup(process.env, data.email as string, inviteCode)) {
       return json({ message: "Use the email and invitation code from your beta invitation." }, 403);
+    }
+    if(path==="sign-up/email" && typeof inviteCode==="string"){
+      const email=(data.email as string).trim().toLowerCase();
+      const digest=betaInviteDigest(email,inviteCode);
+      const address=createHash("sha256").update(email).digest("hex");
+      const db=await getAuthDatabase(runtimeDatabaseTarget());
+      const [check]=await db.$queryRaw<{ok:boolean}[]>`SELECT identity.invite_available(${digest},${address}) ok`;
+      if(!check?.ok)return json({message:"Use the email and invitation code from your beta invitation."},403);
+      // Only this validated server route can add the transient proof.
+      data.admissionDigest = digest;
     }
     const auth = await getAuth();
     const { origin } = authSettings(process.env);

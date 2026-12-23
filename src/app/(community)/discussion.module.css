@@ -13,3 +13,8 @@
 .list li { border-bottom:1px solid var(--line); padding:12px 0; }
 .list h3 { margin:0 0 4px; font-size:var(--type-body); }
 .list p { margin:4px 0; }
+.list li[data-unread=true] h2{font-weight:650}
+.list li[data-unread=false] h2{font-weight:450;color:var(--secondary)}
+.list li{border-bottom:1px solid var(--line);padding:12px 0}
+.list .meta{font-size:var(--type-meta);font-variant-numeric:tabular-nums}
+.timeline {padding-inline-start:1.4rem}.timeline li+li{padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}
