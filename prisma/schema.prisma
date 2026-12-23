@@ -12,6 +12,8 @@ model Account {
   admission admissions?
   revealVisits WeeklyRevealVisit[]
   discussionFollows DiscussionFollow[]
+  discussionReplyReads DiscussionReplyRead[]
+  discoveryPreferences DiscoveryPreferences?
   pulseVotes PulseVote[]
  careerShelves CareerShelf[]
  shelfRequests ShelfRequest[]
@@ -306,6 +308,7 @@ model Post {
   @@index([club_slug, createdAt(sort: Desc), id(sort: Desc)], map: "posts_club_page")
   @@index([format, createdAt(sort: Desc), id(sort: Desc)], map: "posts_format_page")
   discussionFollows DiscussionFollow[]
+  discussionReplyReads DiscussionReplyRead[]
   story Story?
  structured StructuredPost?
  structuredEvidence StructuredReportEvidence[]
@@ -359,6 +362,7 @@ model Post {
 }
 
 model OpenLoop {
+  updateTimes Json @default("[]") @map("update_times")
   postId String @id @map("post_id") @db.Uuid
   state String @db.VarChar(8)
   note String? @db.VarChar(1000)
@@ -377,12 +381,36 @@ model DiscussionFollow {
   postId String @map("post_id") @db.Uuid
   startVersion Int @map("start_version")
   seenVersion Int @map("seen_version")
+  followedAt DateTime @default(now()) @map("followed_at") @db.Timestamptz(3)
   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([accountId, postId])
   @@index([postId], map: "discussion_follows_post_idx")
   @@map("discussion_follows")
+  @@schema("identity")
+}
+
+model DiscussionReplyRead {
+  accountId String @map("account_id") @db.Uuid
+  replyId String @map("reply_id") @db.Uuid
+  readAt DateTime @default(now()) @map("read_at") @db.Timestamptz(3)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reply Post @relation(fields: [replyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([accountId, replyId])
+  @@index([readAt], map: "discussion_reply_reads_expiry")
+  @@map("discussion_reply_reads")
+  @@schema("identity")
+}
+
+model DiscoveryPreferences {
+  accountId String @id @map("account_id") @db.Uuid
+  dismissed String[] @default([]) @db.Uuid
+  muted String[] @default([])
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("discovery_preferences")
   @@schema("identity")
 }
 

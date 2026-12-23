@@ -55,7 +55,7 @@ test("the upgrade checks the historical baseline and refuses implicit approval",
   const { manifest } = await import("../scripts/v2-manifest");
   const { createHash } = await import("node:crypto");
   const history = manifest();
-  assert.equal(history.length, 86);
+  assert.equal(history.length, 91);
   assert.equal(createHash("sha256").update(JSON.stringify(history.slice(0,81))).digest("hex"),"d91226744a49df9771873dfb57c5e0bf780e10fca98e6b6597e48e6bb621026e");
   assert.equal(
     createHash("sha256").update(JSON.stringify(history.slice(0, 76))).digest("hex"),
@@ -72,6 +72,11 @@ test("the upgrade checks the historical baseline and refuses implicit approval",
     "20261224008400_club_questions",
     "20261224008500_reply_edit",
     "20261224008600_atomic_admissions",
+    "20261224008700_reader_preferences",
+    "20261224008800_reader_visibility_update_times",
+    "20261224008900_reader_visibility_guards",
+    "20261224009000_update_timestamp_preservation",
+    "20261224009100_profile_collaboration_fields",
   ]);
   for (const args of [[], ["--apply", "--target", "managed"], ["--target", "development", "--apply"]]) {
     const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/v2-upgrade.ts", ...args], {
@@ -85,9 +90,9 @@ test("managed upgrade rejects intermediate, completed and previously rolled back
   const { manifest, migrationCount, requireUpgradeBaseline } = await import("../scripts/v2-manifest");
   const rows = manifest().map((item) => ({ ...item, finished_at: new Date(), rolled_back_at: null as Date | null }));
   const client = { query: async () => ({ rows }) } as unknown as import("pg").Client;
-  requireUpgradeBaseline(71);
-  for (const n of [68, 70, 72, 84, 85, 86]) assert.throws(() => requireUpgradeBaseline(n));
-  assert.equal(await migrationCount(client), 86);
+  requireUpgradeBaseline(86);
+  for (const n of [68, 70, 71, 72, 84, 85, 87, 88, 89, 90, 91]) assert.throws(() => requireUpgradeBaseline(n));
+  assert.equal(await migrationCount(client), 91);
   rows[71].rolled_back_at = new Date();
   await assert.rejects(migrationCount(client), /Migration mismatch/);
 });

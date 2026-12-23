@@ -3,7 +3,7 @@ import { PostInputError } from "./post-policy";
 export const LOOP_LABELS = { pending: "Pending", updated: "Updated", resolved: "Resolved" } as const;
 export type LoopState = keyof typeof LOOP_LABELS;
 export type DiscoveryView = "ranked" | "pending" | "updates";
-export type OpenLoop = { state: LoopState; note: string | null; version: number; updatedAt: string };
+export type OpenLoop = { state: LoopState; note: string | null; version: number; updatedAt: string; updateTimes?: (string | null)[] };
 export type DiscussionNotice = {
   postId: string; title: string; state: LoopState; version: number; updatedAt: string; unread: boolean;
 };

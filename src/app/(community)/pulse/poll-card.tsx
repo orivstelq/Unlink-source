@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PulsePoll } from "@/lib/engagement-policy";
 import styles from "../engagement.module.css";
@@ -8,6 +8,16 @@ import styles from "../engagement.module.css";
 export function PollCard({ poll, profileId }: { poll: PulsePoll; profileId: string }) {
   const router = useRouter();
   const [voted, setVoted] = useState(poll.voted);
+  const [choice,selectChoice]=useState<number|null>(null);
+  const [remaining,setRemaining]=useState<number|null>(null);
+  useEffect(()=>{
+    if(!poll.active)return;
+    const stop=Date.parse(poll.day+"T00:00:00Z")+86400000;
+    const update=()=>setRemaining(Math.max(0,Math.ceil((stop-Date.now())/60000)));
+    const frame=requestAnimationFrame(update);
+    const timer=window.setInterval(update,15000);
+    return ()=>{cancelAnimationFrame(frame);clearInterval(timer)};
+  },[poll.active,poll.day]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const busy = useRef(false);
@@ -36,13 +46,15 @@ export function PollCard({ poll, profileId }: { poll: PulsePoll; profileId: stri
   }
 
   return <article className={styles.poll} aria-labelledby={`pulse-${poll.id}`}>
-    <time className={styles.label} dateTime={poll.day}>{poll.day} UTC</time>
+    <time className={styles.label} dateTime={poll.day}>{poll.active ? "Today’s Pulse" : poll.day + " UTC"}</time>
+    {poll.active&&remaining!==null&&<p className={styles.muted}>{remaining>0?`Next question in ${Math.floor(remaining/60)}h ${remaining%60}m`:"The poll has closed. Refresh for the next question."}</p>}
     <h2 id={`pulse-${poll.id}`}>{poll.question}</h2>
     {poll.active && !voted && !poll.voted && <>
       <p className={styles.muted}>Choose one answer. Your vote is final.</p>
       <div className={styles.choices} aria-busy={pending}>
-        {poll.options.map((option, index) => <button key={option} type="button" className={styles.choice} disabled={pending} onClick={() => vote(index + 1)}>{option}</button>)}
+        {poll.options.map((option, index) => <button key={option} type="button" className={styles.choice} aria-pressed={choice===index+1} disabled={pending||remaining===0} onClick={() => selectChoice(index+1)}>{option}</button>)}
       </div>
+      <button type="button" className={styles.button} disabled={choice===null||pending||remaining===0} onClick={()=>choice!==null&&void vote(choice)}>Submit vote</button>
     </>}
     {!poll.active && <ul className={styles.results} aria-label={poll.results ? "Rounded results" : "Poll answers"}>
       {poll.options.map((option, index) => <li key={option} className={styles.result}>

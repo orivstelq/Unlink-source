@@ -8,7 +8,7 @@ import { discussionInbox } from "@/server/community/discussions";
 import { memberReveals } from "@/server/community/reveals";
 import { ReturnLinks } from "@/components/reading-history";
 
-export async function Returning({ compact = false }: { compact?: boolean }) {
+export async function Returning({ compact = false, unreadRoots = [] }: { compact?: boolean; unreadRoots?: string[] }) {
   const [{ profile, state }, db, h] = await Promise.all([member(), publicDb(), headers()]);
   if (!profile || !state) return null;
   const clubs = [
@@ -72,7 +72,7 @@ export async function Returning({ compact = false }: { compact?: boolean }) {
       text: row.label + " · " + excerpt(row.title),
       at: row.changed.toISOString(),
     });
-  const grouped = groupDevelopments(items);
+  const grouped = groupDevelopments(items.filter(item=>!unreadRoots.includes(item.id) || (!item.href.includes("?reply=") && !item.href.endsWith("#replies"))));
   if (compact)
     return (
       <Digest

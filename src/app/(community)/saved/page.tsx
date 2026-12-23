@@ -63,6 +63,7 @@ export default async function Saved({ searchParams }: { searchParams: Search }) 
   const changed = new Map((await changesToSaved(filtered.filter(e=>e.post).map(e=>e.id))).map(r=>[r.id,r.changed.toISOString()]));
   const filter = (status: string) => {
     const params = new URLSearchParams(query);
+    params.delete("cursor");
     if (status) params.set("read", status);
     return "/saved?" + params;
   };

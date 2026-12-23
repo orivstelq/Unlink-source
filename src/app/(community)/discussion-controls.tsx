@@ -43,6 +43,8 @@ export function FollowDiscussion({
     try {
       await submitDiscussion(id, profileId, { action: "follow", following: !active });
       setActive(!active);
+      window.dispatchEvent(new CustomEvent("unlink:reply-subscription-changed",{detail:id}));
+      try {const channel=new BroadcastChannel("unlink:reply-reads:"+profileId);channel.postMessage(id);channel.close();} catch { /* Other tabs refresh on focus. */ }
       setFeedback(active ? "Discussion unlinked." : "Linked. Updates will appear in Activity.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Could not change this follow.");
@@ -60,10 +62,10 @@ export function FollowDiscussion({
         aria-pressed={active}
         onClick={change}
       >
-        Link discussion
+        {active ? "Unlink discussion" : "Link discussion"}
       </button>
       <span className={styles.feedback} role="status">
-        {feedback || (active ? "Linked. Select again to stop updates." : "Get author updates in Activity.")}
+        {feedback}
       </span>
     </div>
   );

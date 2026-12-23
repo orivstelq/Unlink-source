@@ -1,4 +1,4 @@
-.panel { margin-block:24px; padding-block:18px; border-block:1px solid var(--line); }
+.panel { margin-block:12px; padding-block:8px; border-block-start:1px solid var(--line); }
 .panel h2,.panel h3 { margin:0 0 10px; letter-spacing:-.025em; }
 .meta { color:var(--secondary); font-size:var(--type-nav); }
 .note { max-width:65ch; white-space:pre-wrap; overflow-wrap:anywhere; }

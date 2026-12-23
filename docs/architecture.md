@@ -11,3 +11,7 @@ Runtime database connections use dedicated roles for their responsibilities, inc
 ## Community data
 
 Rooms and public profiles provide navigation for posts and discussions. Discovery uses PostgreSQL ranking and supports chronological browsing. Stories reuse community interactions. Daily Pulse limits voting to one vote per account and gates aggregate results on participation. Open Loops attach outcomes to discussions. Moderators preview and publish Weekly Reveals. Reporting and deletion use restricted server-side paths. The hosted beta runs with media posting disabled.
+
+## Reading and recommendations
+
+Private reply receipts record eligible visible replies after sustained viewport visibility, with a deliberate whole-thread acknowledgment option. Receipts expire after 90 days under the retention process. Recommendation dismissals and muted topics are stored per account and can be reset. Restricted functions derive account identity from verified sessions, and account deletion removes the associated private data. Optional reading history is scoped to the verified public profile on the device.

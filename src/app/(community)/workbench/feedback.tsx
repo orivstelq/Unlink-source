@@ -25,7 +25,7 @@ export async function Feedback({
   const prompt = open.find((x) => x.id === id);
   return (
     <section className={s.section} id="feedback">
-      <LineLink versions={versions}/>
+      <LineLink versions={versions} times={times}/>
       <h2 id={"revision-"+versions.length+"-source"}>Revision {versions.length}</h2>
       <small>
         <a href={"#revision-"+versions.length+"-source"}>Revision link</a> · @{author} · {times.at(-1) ? <LocalTime value={times.at(-1)!} /> : "Date unavailable"}
@@ -79,7 +79,7 @@ export async function Feedback({
             )}
             {range&&<a href={"#revision-"+n+"-lines-"+x.lines}>Link to these lines</a>}
             {x.lines &&
-              (range ? <pre className={s.unified}>{range}</pre> : <small>Original range unavailable</small>)}
+              (range ? <pre className={s.reviewedRange}>{range}</pre> : <small>Original range unavailable</small>)}
             <p>
               <a href={"?reply="+x.reply+"#reply-" + x.reply}>
                 Revision {x.revision}

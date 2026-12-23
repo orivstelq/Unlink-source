@@ -136,7 +136,7 @@ export default async function Explore({ searchParams }: { searchParams: Search }
           <Link href={"/clubs/" + c.slug}>Club · {c.name}</Link> · {c.interests}
         </p>
       ))}
-      {!searching ? null : !page.results.length ? (
+      {!searching ? (filtered ? <p>Enter a search term to search with these filters. <Link href="/explore">Clear filters</Link>.</p> : null) : !page.results.length ? (
         <p className={styles.empty} role="status">
           <span>
             {options.q ? (

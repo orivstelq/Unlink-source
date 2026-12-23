@@ -127,6 +127,13 @@ export async function grantCommunityFunctions(client: Client, database: string) 
     await client.query(`GRANT EXECUTE ON FUNCTION community.update_loop(uuid,uuid,text,text,integer),community.set_discussion_follow(uuid,uuid,boolean),community.read_discussion_notice(uuid,uuid,integer) TO "${writer}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.review_loop(uuid,uuid) TO "${moderation}"`);
   }
+  if ((await client.query("SELECT to_regprocedure('community.read_loop_update_times(uuid)') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.read_loop_update_times(uuid) TO "${content}"`);
+  }
+  if ((await client.query("SELECT to_regclass('identity.discussion_reply_reads') IS NOT NULL AS installed")).rows[0].installed) {
+    await client.query(`GRANT EXECUTE ON FUNCTION community.discussion_reply_state(uuid,uuid,uuid[]),community.discussion_reply_inbox(uuid),community.discovery_preferences(uuid) TO "${safety}"`);
+    await client.query(`GRANT EXECUTE ON FUNCTION community.acknowledge_discussion_replies(uuid,uuid,uuid[],boolean),community.change_discovery_preferences(uuid,text,uuid,text) TO "${writer}"`);
+  }
   if ((await client.query("SELECT to_regclass('community.weekly_reveals') IS NOT NULL AS installed")).rows[0].installed) {
     await client.query(`GRANT EXECUTE ON FUNCTION community.weekly_reveal_members(uuid,date,date) TO "${safety}"`);
     await client.query(`GRANT EXECUTE ON FUNCTION community.weekly_reveal_visit(uuid,date,boolean) TO "${writer}"`);

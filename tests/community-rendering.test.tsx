@@ -33,11 +33,16 @@ test("Markdown renders code and HTTPS references without active HTML or embedded
   assert.match(html, /<pre/);
 });
 test("keyboard calendar starts at January 1, includes leap day and exposes honest totals", () => {
-  const html = render(<Calendar today="2024-12-01" days={{ "2024-01-01": 2, "2024-02-29": 3, "2023-12-31": 5 }} />);
-  assert.equal(html.match(/<button /g)?.length, 366);
-  assert.match(html,/data-day="335" aria-current="date"/);
-  assert.match(html, /2024-01-01 UTC · 2 contributions/);
-  assert.match(html, /2024-02-29 UTC · 3 contributions/);
-  assert.match(html, /5 contributions · 2 active days/);
-  assert.doesNotMatch(html, /2023-12-31/);
+  const days=Object.fromEntries(Array.from({length:12},(_,i)=>[`2024-01-${String(i+1).padStart(2,"0")}`,1]));
+  const html = render(<Calendar today="2024-12-01" days={{...days,"2024-02-29":3,"2023-12-31":5}} />);
+  assert.equal(html.match(/data-day="[0-9]+"/g)?.length,366);
+  assert.match(html,/data-day="0"/);
+  assert.match(html,/2024-02-29 UTC · 3 contributions/);
+  assert.match(html,/15 contributions · 13 active days/);
+  assert.doesNotMatch(html,/2023-12-31/);
+  const sparse=render(<Calendar today="2024-12-01" days={{"2024-01-01":2,"2024-02-29":3,"2023-12-31":5}}/>);
+  assert.doesNotMatch(sparse,/data-day="/);
+  assert.match(sparse,/5 contributions · 2 active days/);
+  assert.match(sparse,/Contribution dates/);
+  assert.match(sparse,/Full calendar/);
 });

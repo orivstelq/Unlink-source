@@ -9,14 +9,14 @@ import { listPublicPosts } from "../db/content";
 import { CommunityError } from "./errors";
 import { socialFailure } from "./social";
 
-type LoopRow = { state: LoopState; note: string | null; version: number; updated_at: Date };
+type LoopRow = { state: LoopState; note: string | null; version: number; updated_at: Date; update_times?: (string|null)[] };
 function loopDto(row: LoopRow | undefined): OpenLoop | null {
-  return row ? { state: row.state, note: row.note, version: row.version, updatedAt: row.updated_at.toISOString() } : null;
+  return row ? { state: row.state, note: row.note, version: row.version, updatedAt: row.updated_at.toISOString(), updateTimes: row.update_times?.map(time=>time?new Date(time).toISOString():null) } : null;
 }
 
 export async function readOpenLoop(id: string) {
   const db = await getContentDatabase(runtimeDatabaseTarget());
-  const [row] = await db.$queryRaw<LoopRow[]>`SELECT * FROM community.read_loop(${id}::uuid)`;
+  const [row] = await db.$queryRaw<LoopRow[]>`SELECT l.*,community.read_loop_update_times(${id}::uuid) AS update_times FROM community.read_loop(${id}::uuid) l`;
   return loopDto(row);
 }
 

@@ -6,14 +6,15 @@ Browse the [hosted Unlink community](https://unlink-web-staging.up.railway.app/)
 
 ![Desktop discussion feed](docs/screenshots/Feed-1440-light.jpg)
 
-[Mobile Stories reader](docs/screenshots/Stories-390-dark.jpg)
+<img src="docs/screenshots/Stories-390-dark.jpg" alt="Mobile Stories reader in dark mode" width="320">
 
 ## What you can do
 
 - Browse discussions through the chronological Feed, recommendations, search and topic-based clubs.
-- Publish text posts, reply in threads, save reading lists and follow discussion outcomes.
+- Publish text posts, reply in threads, track unread replies, save reading lists and subscribe to discussion updates.
 - Share code and revision-specific feedback in Workbench or request private Blind Review.
 - Participate in Stories, club challenges and scheduled questions.
+- Shape recommendations through explicit dismissals and muted topics, with optional device-local reading history.
 
 ## Architecture
 
@@ -51,7 +52,7 @@ npm run db:privacy-key -- test
 npm run dev -- --hostname 127.0.0.1
 ```
 
-The privacy-key commands initialize each database with its own generated key. Keep the ignored `.env` file alongside your local setup so the keys remain available. Open <http://localhost:3000>. Local development writes verification and reset messages to the ignored `.tmp/auth-mail/` directory. Open those messages locally and keep their links private.
+The privacy-key commands initialize each database with its own generated key. Keep the ignored `.env` file alongside your local setup so the keys remain available. Open <http://localhost:3000>. To populate an empty local community with the fictional founding library, first run `npm run community -- --target development --dry-run`, then `npm run community -- --target development --apply`. Local development writes verification and reset messages to the ignored `.tmp/auth-mail/` directory. Open those messages locally and keep their links private.
 
 ```sh
 mkdir -p .tmp
@@ -61,7 +62,7 @@ npm test
 npm run build
 ```
 
-Run `npm run test:db` against the configured disposable test database before `npm run test:e2e`. Install the Playwright browsers for the browser suite. Video-dependent cases require the pinned worker image. The hosted text-only release keeps media disabled.
+Run `npm run test:db` against the configured disposable test database before `npm run test:e2e`. Install the Playwright browsers for the browser suite. Video-dependent cases require the pinned worker image. The hosted text-only release keeps media disabled. Physical-device and manual screen-reader acceptance are separate from automated browser testing.
 
 ## License
 

@@ -11,7 +11,7 @@ export function Calendar({ days, today, compact=false }: { compact?:boolean; day
     () => false,
   );
   const [selected, set] = useState(year);
-  const [full,expand]=useState(!compact);
+  const [full,expand]=useState(()=>!compact&&Object.keys(days).filter(d=>d.startsWith(String(year))&&days[d]>0).length>=12);
   const [hint, show] = useState("");
   const end = Date.UTC(selected + 1, 0, 1);
   const start = Date.UTC(selected, 0, 1);
@@ -19,6 +19,7 @@ export function Calendar({ days, today, compact=false }: { compact?:boolean; day
     new Date(start + i * 86400000).toISOString().slice(0, 10),
   );
   const values = list.map((day) => days[day] ?? 0);
+  const sparse=compact||values.filter(Boolean).length<12;
   const scroll = useRef<HTMLDivElement>(null);
   const latest = values.findLastIndex((n) => n > 0);
   const focusDay = Math.max(0, selected === year && today ? list.indexOf(today) : latest);
@@ -52,7 +53,7 @@ export function Calendar({ days, today, compact=false }: { compact?:boolean; day
           disabled={!interactive}
           value={selected}
           onChange={(e) => {
-            expand(true);set(Number(e.target.value));
+            const y=Number(e.target.value);expand(Object.keys(days).filter(d=>d.startsWith(String(y))&&days[d]>0).length>=12);set(y);
             show("");
           }}
         >
@@ -70,7 +71,7 @@ export function Calendar({ days, today, compact=false }: { compact?:boolean; day
           · {countLabel(values.filter(Boolean).length, "active day")}
         </span>
       </div>
-      {compact && <div className={s.row}>
+      {sparse && <div className={s.row}>
         {!full && <span className={s.meta}>{latest<0?"No contributions this year":"Most recent · "+new Date(list[latest]+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}</span>}
         <button className={s.action} aria-expanded={full} onClick={()=>expand(!full)}>{full?"Show summary":"Full calendar"}</button>
       </div>}
@@ -129,6 +130,7 @@ export function Calendar({ days, today, compact=false }: { compact?:boolean; day
       {full && <small className={s.meta} role="status">
         {hint || (latest >= 0 ? "Latest contribution · " + list[latest] : "No contributions this year.")}
       </small>}
+      {values.some(Boolean) && <details className={s.toggle}><summary>Contribution dates</summary><ul>{list.map((date,i)=>values[i]>0&&<li key={date}><time dateTime={date}>{date} UTC</time> · {countLabel(values[i],"contribution")}</li>)}</ul></details>}
     </section>
   );
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.4
+
+- Reordered discussions around replies, collapsed composers and direct reply links.
+- Added private unread reply receipts, discussion subscriptions and recommendation preferences.
+- Improved mobile and desktop navigation, Stories, profiles, Workbench and Daily Pulse.
+- Corrected WebKit account refresh cancellation and action-menu placement.
+- Refined 25 fictional founding-library entries with reversible, stable-key revisions.
+
 ## 2.3.3
 
 - Expanded community discussions, clubs, Stories and Workbench with a labelled founding library.

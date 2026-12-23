@@ -3,14 +3,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LocalTime } from "./local-time";
 import s from "./reading-history.module.css";
+import {readingKey,scopeChanged,storyPositionKey} from "./reading-scope";
 
-// Explicit device opt-in. Only public discussion IDs and offsets are retained.
-// Never record query strings, private routes, post text or account identifiers.
+// Explicit member opt-in on this device. Public profile namespace, public IDs and offsets only.
+// Legacy shared browser history remains untouched and is never assigned to a member.
 type Visit = { id: string; top: number; at: number };
-const storage = "unlink:reading:v1";
 const change = "unlink:reading-change";
 function get(): Visit[] | null {
   try {
+    const storage=readingKey();if(!storage)return null;
     const rows = JSON.parse(localStorage.getItem(storage) ?? "null");
     if (Array.isArray(rows))
       return rows
@@ -29,16 +30,13 @@ function get(): Visit[] | null {
   return null;
 }
 function save(rows: Visit[] | null) {
+  const storage=readingKey();if(!storage)throw Error();
   if (!rows?.length) {
     previousDiscussion = "";
-    for(let i=sessionStorage.length-1;i>=0;i--){
-      const k=sessionStorage.key(i);
-      if(k?.startsWith("unlink:last-thread:"))sessionStorage.removeItem(k);
-    }
     localStorage.removeItem(storage + ":latest");
     localStorage.removeItem(storage + ":activity");
-    sessionStorage.removeItem("unlink:story-position");
-    sessionStorage.removeItem("unlink:story-position:recent");
+    sessionStorage.removeItem(storyPositionKey());
+    sessionStorage.removeItem(storyPositionKey()+":recent");
   }
   if (rows) localStorage.setItem(storage, JSON.stringify(rows));
   else localStorage.removeItem(storage);
@@ -52,10 +50,12 @@ export function ReadingHistory({ controls = false }: { controls?: boolean }) {
     const frame = requestAnimationFrame(read);
     window.addEventListener("storage", read);
     window.addEventListener(change, read);
+    window.addEventListener(scopeChanged,read);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("storage", read);
       window.removeEventListener(change, read);
+      window.removeEventListener(scopeChanged,read);
     };
   }, []);
   function update(rows: Visit[] | null) {
@@ -72,8 +72,8 @@ export function ReadingHistory({ controls = false }: { controls?: boolean }) {
       {controls && (
         <>
           <p>
-            Remember six public discussions, your place and your last Activity visit for 30 days on this
-            browser. Anyone using it can see these links.
+            Remember six public discussions, your place and your last Activity visit for 30 days in this
+            browser for your account. The history is stored on this device.
           </p>
           <button type="button" onClick={() => update(items ? null : [])}>
             {items ? "Turn off and clear" : "Remember discussions"}
@@ -104,13 +104,16 @@ export function ReadingHistory({ controls = false }: { controls?: boolean }) {
 }
 // Keep only the last public discussion in memory for same-document navigation.
 let previousDiscussion = "";
+let previousScope: string|null=null;
 export function RememberDiscussion({ id }: { id: string }) {
   useEffect(() => {
     previousDiscussion = id;
+    const storage=readingKey();previousScope=storage;
     const items = get();
     if (!items) return;
     let top = location.hash === "#resume" ? (items.find((x) => x.id === id)?.top ?? 0) : 0;
     const remember = () => {
+      if(storage!==readingKey())return;
       const current = get();
       if (!current) return;
       try {
@@ -146,12 +149,13 @@ export function RememberDiscussion({ id }: { id: string }) {
 export function SinceVisit({ posts }: { posts: string[] }) {
   const [count, show] = useState(0);
   useEffect(() => {
-    if (!posts[0] || !get()) return;
+    const storage=readingKey();if(!storage||!posts[0]||!get())return;
     try {
       const key = storage + ":latest";
       const last = localStorage.getItem(key);
       const n = last ? posts.indexOf(last) : -1;
       const f = requestAnimationFrame(() => {
+        if(storage!==readingKey())return;
         show(Math.max(0, n));
         localStorage.setItem(key, posts[0]);
       });
@@ -170,15 +174,17 @@ export function ResumeStory() {
   useEffect(() => {
     const clear = () => set("");
     window.addEventListener(change, clear);
+    window.addEventListener(scopeChanged,clear);
     let frame = 0;
     try {
-      const saved = JSON.parse(sessionStorage.getItem("unlink:story-position") ?? "null");
+      const saved = JSON.parse(sessionStorage.getItem(storyPositionKey()) ?? "null");
       if (typeof saved?.url === "string" && /^\/stories(?:\?[a-zA-Z0-9%=&_.-]{1,1024})?$/.test(saved.url))
         frame = requestAnimationFrame(() => set(saved.url));
     } catch {}
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener(change, clear);
+      window.removeEventListener(scopeChanged,clear);
     };
   }, []);
   return url ? <Link href={url}>Resume Stories</Link> : null;
@@ -189,10 +195,12 @@ export function QueueState({ id, updated, finished }: { id: string; updated: str
     const read = () => set(get()?.find((row) => row.id === id));
     const frame = requestAnimationFrame(read);
     window.addEventListener(change, read);
+    window.addEventListener(scopeChanged,read);
     window.addEventListener("storage", read);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener(change, read);
+      window.removeEventListener(scopeChanged,read);
       window.removeEventListener("storage", read);
     };
   }, [id]);
@@ -216,7 +224,7 @@ export function QueueState({ id, updated, finished }: { id: string; updated: str
   );
 }
 export function skipRepeats() {
-  return [previousDiscussion, ...recentIds()].filter(Boolean);
+  return [previousScope===readingKey()?previousDiscussion:"", ...recentIds()].filter(Boolean);
 }
 export function recentIds() {
   return get()?.map((r) => r.id) ?? [];
@@ -224,7 +232,7 @@ export function recentIds() {
 
 export function lastActivityVisit() {
   try {
-    const n = Number(localStorage.getItem(storage + ":activity"));
+    const n = Number(localStorage.getItem((readingKey()??"unlink:history-unavailable") + ":activity"));
     return get() && n <= Date.now() && n > Date.now() - 30 * 86400000 ? n : 0;
   } catch {
     return 0;
@@ -233,11 +241,13 @@ export function lastActivityVisit() {
 export function ReturnLinks({ items }: { items: { href: string; text: string; at: string }[] }) {
   const [since, update] = useState<number | null>(null);
   useEffect(() => {
+    const storage=readingKey();if(!storage)return;
     const key = storage + ":activity";
     const clear = () => {
       if (!get()?.length) update(null);
     };
     window.addEventListener(change, clear);
+    window.addEventListener(scopeChanged,clear);
     window.addEventListener("storage", clear);
     let frame = 0;
     try {
@@ -245,6 +255,7 @@ export function ReturnLinks({ items }: { items: { href: string; text: string; at
         const now = Date.now(),
           prior = Number(localStorage.getItem(key));
         frame = requestAnimationFrame(() => {
+          if(storage!==readingKey())return;
           if (prior > now - 30 * 86400000 && prior <= now) update(prior);
           try {
             if (get()) localStorage.setItem(key, String(now));
@@ -255,6 +266,7 @@ export function ReturnLinks({ items }: { items: { href: string; text: string; at
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener(change, clear);
+      window.removeEventListener(scopeChanged,clear);
       window.removeEventListener("storage", clear);
     };
   }, []);
@@ -264,7 +276,7 @@ export function ReturnLinks({ items }: { items: { href: string; text: string; at
       <h2>Since your last visit to Activity</h2>
       {fresh.map((r) => (
         <p key={r.href}>
-          <Link href={r.href}>{r.text}</Link>
+          {r.href.includes("#reply-")?<a href={r.href}>{r.text}</a>:<Link href={r.href}>{r.text}</Link>}
         </p>
       ))}
     </section>

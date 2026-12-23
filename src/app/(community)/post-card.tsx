@@ -2,6 +2,7 @@ import { excerpt } from "@/lib/excerpt";
 import { Avatar, Emblem } from "@/components/identity-mark";
 import { Share, ReadMore } from "./feed-tools";
 import { Relay } from "./member-controls";
+import { CopyLink, MoreActions } from "./more-actions";
 import { Prose } from "./prose";
 import network from "./network.module.css";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export function PostCard({
   canEdit = false,
   preview,
   formatShown = false,
+  extraActions,
 }: {
   post: PublicPost & InteractionState;
   viewer: Viewer;
@@ -34,6 +36,7 @@ export function PostCard({
   canEdit?: boolean;
   preview?: React.ReactNode;
   formatShown?: boolean;
+  extraActions?: React.ReactNode;
 }) {
   return (
     <article data-post={post.id} data-saved={post.saved||undefined} data-discussion={detail?post.id:undefined} className={styles.card} aria-labelledby={`title-${post.id}`}>
@@ -142,7 +145,6 @@ export function PostCard({
               <span className={network.metric}>
                 {post.replyCount} {post.replyCount === 1 ? "reply" : "replies"}
               </span>
-              <span className={network.quiet}>Reply</span>
             </>
           ) : (
             "Reply"
@@ -156,16 +158,20 @@ export function PostCard({
           viewer={viewer}
           compact
         />
-        {profileId && <Relay owner={profileId} id={post.id} relayed={post.relayed} />}
         <Share id={post.id} />
-        <PostActions
-          compact
-          hasImages={!!post.images?.length}
-          hasVideo={post.attachments?.some((m) => m.kind === "video")}
-          postId={post.id}
-          canDelete={profileId === post.author.id}
-          viewer={viewer}
-        />
+        <MoreActions>
+          <CopyLink path={"/posts/" + post.id}/>
+          {profileId && <Relay owner={profileId} id={post.id} relayed={post.relayed} />}
+          {extraActions}
+          <PostActions
+            compact
+            hasImages={!!post.images?.length}
+            hasVideo={post.attachments?.some((m) => m.kind === "video")}
+            postId={post.id}
+            canDelete={profileId === post.author.id}
+            viewer={viewer}
+          />
+        </MoreActions>
       </div>
       {post.editedAt && (
         <p className={styles.metadata}>

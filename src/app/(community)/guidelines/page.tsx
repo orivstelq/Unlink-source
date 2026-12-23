@@ -49,7 +49,7 @@ export default function Guidelines() {
       </p>
       <p>
         Insider uses separate discussion aliases. Your words can still identify you.
-        Reading status, saves and collections stay private. Your optional interests and reading preferences help organize discovery. We record qualifying actions to calculate Credits. Club leaders
+        Reading status, saves and collections stay private. Explicitly linked discussion notifications and reply read receipts help you return to conversations. Reply read receipts become eligible for expiry after 90 days. You can dismiss recommendations or mute topics and reset those private choices. We record qualifying actions to calculate Credits. Club leaders
         see membership requests. Operators review club reports and friend invitation requests. A request sends
         no email.
       </p>
@@ -57,8 +57,7 @@ export default function Guidelines() {
         Optional visit counts are private, grouped by UTC day and trimmed to the most recent 90 days on each
         Feed visit. Counts can remain longer if you stop visiting. Turn them off on your profile to erase
         them. Drafts and reading positions can stay in this browser. Optional reading history remembers
-        up to six public discussions and your last Activity visit for 30 days. Other people using this
-        browser may see that history. You can clear it in account settings.
+        up to six public discussions and your last Activity visit for 30 days in your account’s browser-local history. This history is stored on the device. You can turn it off and clear it in account settings.
       </p>
       <p>
         Eligible reviewers see Blind Review submissions without a byline. Moderators can inspect requests
@@ -67,7 +66,7 @@ export default function Guidelines() {
       </p>
       <p>
         Account deletion removes your contributions, portfolio, club roles, links, saved items, referrals and
-        private usage history. Reports and limited audit records may remain under the existing retention
+        private usage history, discussion read receipts and discovery preferences. Reports and limited audit records may remain under the existing retention
         policy. Copies made by others can persist. See the <a href="#retention">retention details</a> below.
       </p>
       <h3 id="retention">Retention details</h3>

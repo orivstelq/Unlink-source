@@ -68,7 +68,7 @@ const fields: Record<string, string[]> = {
   finish: ["id"],
   unfinish: ["id"],
   portfolio: [
-    "focus", "ask",
+    "focus", "ask", "figuring_out", "collaboration",
     "skills",
     "interests",
     "projects",

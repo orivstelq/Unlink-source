@@ -11,6 +11,7 @@ import { Avatar } from "@/components/identity-mark";
 import type { Reply } from "@/types/social";
 import type { Viewer } from "./community-controls";
 import { PostActions } from "./post-actions";
+import { CopyLink, MoreActions } from "./more-actions";
 import { InteractionControls } from "./interaction-controls";
 import styles from "./community.module.css";
 import reading from "./reading.module.css";
@@ -20,21 +21,29 @@ export function Thread({
   replies,
   viewer,
   profileId,
+  count,
+  subscription,
+  unread,
   authorId,
 }: {
   authorId: string;
   context?: {anchor:string;title:string};
   rootId: string;
   replies: Reply[];
+  count: number;
+  subscription?: React.ReactNode;
+  unread?: React.ReactNode;
   viewer: Viewer;
   profileId?: string;
 }) {
   const router = useRouter();
   const text = useRef<HTMLTextAreaElement>(null),
+    prompt = useRef<HTMLButtonElement>(null),
     busy = useRef(false),
     retry = useRef<{ payload: string; id: string } | null>(null),
     notice = useRef<HTMLParagraphElement>(null);
   const [parent, setParent] = useState<Reply | null>(null),
+    [expanded, expand] = useState(false),
     [pending, setPending] = useState(false),
     [refreshing, refresh] = useTransition(),
     [message, setMessage] = useState("");
@@ -94,7 +103,8 @@ export function Thread({
       select(null);
     }
     setParent(reply);
-    if (parent === reply) {
+    expand(true);
+    if (parent === reply && expanded) {
       moving.current = false;
       text.current?.focus();
       text.current?.scrollIntoView({ block: "center" });
@@ -106,7 +116,7 @@ export function Thread({
       text.current.focus();
       text.current.scrollIntoView({ block: "center" });
     }
-  }, [parent]);
+  }, [parent, expanded]);
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -120,7 +130,8 @@ export function Thread({
     viewport.addEventListener("resize", reveal);
     return () => viewport.removeEventListener("resize", reveal);
   }, []);
-  const visibleIds = new Set(replies.map((reply) => reply.id));
+  const displayed = replies.filter((reply) => !hidden(reply));
+  const visibleIds = new Set(displayed.map((reply) => reply.id));
   useLayoutEffect(() => {
     if (message) notice.current?.focus();
   }, [message]);
@@ -166,6 +177,7 @@ export function Thread({
       write("");
       form.reset();
       setParent(null);
+      expand(false);
       setMessage("Reply published.");
       refresh(() => router.refresh());
     } catch (error) {
@@ -177,6 +189,9 @@ export function Thread({
   }
   const composer =
     viewer === "member" ? (
+      <>
+      {!expanded && <button type="button" className={reading.replyPrompt} ref={prompt} onClick={() => respond(parent)} aria-expanded={false}>{parent ? `Continue reply to @${parent.author?.username}` : "Write a reply…"}</button>}
+      {expanded && (
       <form className={reading.replyForm} onSubmit={submit} aria-busy={pending || refreshing}>
         {parent && (
           <p className={reading.context}>
@@ -205,7 +220,7 @@ export function Thread({
           />
         </label>
         <div className={reading.replyFooter}>
-          <small id="reply-limit">Up to 2,000 characters.</small>
+          <small id="reply-limit">{Array.from(draft).length.toLocaleString()} / 2,000 characters</small>
           <div>
             {parent && (
               <button
@@ -219,11 +234,13 @@ export function Thread({
                 Reply to the post instead
               </button>
             )}
+            <button type="button" className={reading.flatButton} disabled={pending || refreshing} onClick={() => {expand(false); requestAnimationFrame(() => prompt.current?.focus());}}>Close composer</button>
             <button className={styles.button} disabled={pending || refreshing}>
               {pending || refreshing ? "Publishing…" : "Publish reply"}
             </button>
           </div>
         </div>
+      </form>)}
         {profileId && !pending && (
           <ReplyDraft
             owner={profileId}
@@ -239,7 +256,7 @@ export function Thread({
             }}
           />
         )}
-      </form>
+      </>
     ) : (
       <p>
         {viewer === "guest" ? (
@@ -253,7 +270,8 @@ export function Thread({
     );
   return (
     <section className={reading.thread} aria-labelledby="replies-heading" id="replies">
-      <h2 id="replies-heading">Replies</h2>
+      <div className={reading.threadHeader}><h2 id="replies-heading">{count === 1 ? "1 reply" : count === 0 ? "Replies" : count + " replies"}</h2>{subscription}</div>
+      {unread}
       {selection?.source === rootId && (
         <button
           className={reading.flatButton}
@@ -269,12 +287,10 @@ export function Thread({
         {message}
       </p>
       <ol className={reading.replies} aria-label="Thread replies">
-        {replies
-          .filter((reply) => !hidden(reply))
-          .map((reply) => (
+        {displayed.map((reply, index) => (
             <li
               key={reply.id}
-              style={{ marginInlineStart: `${(Math.min(4, Math.max(1, reply.depth)) - 1) * 10}px` }}
+              style={{ marginInlineStart: `${(Math.min(3, Math.max(1, reply.depth)) - 1) * 8}px` }}
             >
               <article
                 id={`reply-${reply.id}`}
@@ -293,6 +309,7 @@ export function Thread({
                     <span>Reply unavailable</span>
                   )}
                   {reply.author?.id === authorId && <strong>Author</strong>}
+                  <strong data-unread-label hidden>Unread</strong>
                   {reply.author?.example && <span>Founding reply</span>}
                   <LocalTime value={reply.createdAt} short />
                   {replies.some((r) => r.parentId === reply.id) && (
@@ -323,12 +340,11 @@ export function Thread({
                   <p className={reading.parent}>
                     {visibleIds.has(reply.parentId) ? (
                       <>
-                        <a href={`#reply-${reply.parentId}`}>Parent reply</a>
-                        {map.get(reply.parentId)?.author &&
-                          " · @" +
-                            map.get(reply.parentId)?.author?.username +
-                            " · " +
-                            excerpt(map.get(reply.parentId)?.body ?? "", 110)}
+                        <a href={`#reply-${reply.parentId}`} >
+                          {map.get(reply.parentId)?.author ? `Replying to @${map.get(reply.parentId)?.author?.username}` : "Parent reply unavailable"}
+                        </a>
+                        {displayed[index - 1]?.id !== reply.parentId && !map.get(reply.parentId)?.unavailable &&
+                          map.get(reply.parentId)?.author && " · " + excerpt(map.get(reply.parentId)?.body ?? "", 110)}
                       </>
                     ) : (
                       <>
@@ -378,19 +394,11 @@ export function Thread({
                         {selection?.source === "reply-" + reply.id ? "Quote selection" : "Quote"}
                       </button>
                     )}
-                    <a
-                      href={`/posts/${rootId}?reply=${reply.id}#reply-${reply.id}`}
-                      aria-label="Permalink to reply"
-                    >
-                      Permalink
-                    </a>
-                    <PostActions
-                      postId={reply.id}
-                      kind="reply"
-                      viewer={viewer}
-                      canDelete={profileId === reply.author?.id}
-                      compact
-                    />
+                    <MoreActions label="More reply actions">
+                      <a href={`/posts/${rootId}?reply=${reply.id}#reply-${reply.id}`} aria-label="Permalink to reply">Permalink</a>
+                      <CopyLink path={`/posts/${rootId}?reply=${reply.id}#reply-${reply.id}`}/>
+                      <PostActions postId={reply.id} kind="reply" viewer={viewer} canDelete={profileId === reply.author?.id} compact/>
+                    </MoreActions>
                   </div>
                 )}
               </article>

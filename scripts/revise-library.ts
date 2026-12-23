@@ -7,15 +7,15 @@ import { databaseUrl } from "./database-env";
 import { migrationCount } from "./v2-manifest";
 import { catalog } from "./community-catalog";
 
-const predecessor = "fd9e8491972acfc34109f7ca9c05972d5a1475e50872c61ac30e23c8ca8a2057";
+const predecessor = "d225dbce0f8090cd590158a8fa5dc364db39d28f4287eede0d33fafded39bbbf";
 const data = catalog();
-const snapshot = readFileSync("data/community/before-232.json", "utf8");
+const snapshot = readFileSync("data/community/before-234.json", "utf8");
 if (
   createHash("sha256").update(snapshot).digest("hex") !==
-  "7211bea59c9127e8d8310d796635ac9503e34747f0095eac7c940315759c4c31"
+  "fefcf70712966717bc6af61990f5e3a94dd6a93da707ca2e6e307a9ef73a3c87"
 )
   throw Error("Unexpected restore manifest");
-const before: Record<string, Record<string, string>> = JSON.parse(snapshot);
+const before: Record<string, Record<string, unknown>> = JSON.parse(snapshot);
 const records = [
   ...data.clubs.map((c) => ({
     key: "club/" + c.slug,
@@ -36,14 +36,14 @@ const records = [
     after: { title: p.title, body: p.body, ...(p.category ? { category: p.category } : {}) },
   })),
   ...data.replies.map((p) => ({ key: p.key, type: "Reply", author: p.author, after: { body: p.body } })),
-  ...data.polls.map((p) => ({ key: p.key, type: "Pulse", author: "", after: { question: p.question } })),
+  ...data.polls.map((p) => ({ key: p.key, type: "Pulse", author: "", after: { question: p.question, options: p.options } })),
 ];
 const edits = records.filter((r) => Object.hasOwn(before, r.key));
 if (
   new Set(records.map((r) => r.key)).size !== 549 ||
-  edits.length !== 14 ||
-  Object.keys(before).length !== 14 ||
-  data.hash !== "d225dbce0f8090cd590158a8fa5dc364db39d28f4287eede0d33fafded39bbbf"
+  edits.length !== 25 ||
+  Object.keys(before).length !== 25 ||
+  data.hash !== "26bed5d041384ea5a969a19e6b03093cc7db3d5cb553c9eaf287c50f52eb9b0b"
 )
   throw Error("Review the release inventory before proceeding");
 
@@ -67,7 +67,7 @@ async function main() {
   }
   if (
     !["--dry-run", "--apply", "--restore", "--restore-dry-run"].includes(action) ||
-    !["55437", "55438", "55439"].includes(target) ||
+    !["55437", "55438", "55439", "55442"].includes(target) ||
     extra.length
   )
     throw Error("Specify action and local port");
@@ -130,9 +130,9 @@ async function main() {
           break;
         case "Pulse":
           params.pop();
-          sql = "SELECT id,question FROM community.pulse_polls WHERE catalog_key=$1 FOR UPDATE";
+          sql = "SELECT id,question,options FROM community.pulse_polls WHERE catalog_key=$1 FOR UPDATE";
           mutation =
-            "UPDATE community.pulse_polls p SET question=$2::jsonb->>'question' WHERE id=$1 AND catalog_key IS NOT NULL AND NOT EXISTS(SELECT FROM identity.pulse_votes WHERE poll_id=p.id)";
+            "UPDATE community.pulse_polls p SET question=$2::jsonb->>'question',options=ARRAY(SELECT jsonb_array_elements_text($2::jsonb->'options')),version=version+1 WHERE id=$1 AND catalog_key IS NOT NULL AND NOT withdrawn AND NOT EXISTS(SELECT FROM identity.pulse_votes WHERE poll_id=p.id)";
           break;
         default:
           sql =
@@ -156,6 +156,7 @@ async function main() {
             "18b46a83ec022727dd48eeaa8d531cc64f270900649d898094f1d43b6dff395a",
             "2eabd6354c81a00b8e915aa8680ff3030b0a7eeeaec7c94e879e9f53ec3f3b5d",
             "a4e6f4b886a222ee7addbcc151f355fb66d0cf880c999782672a0b26213479ba",
+            "fd9e8491972acfc34109f7ca9c05972d5a1475e50872c61ac30e23c8ca8a2057",
             predecessor,
           ].includes(history.digest))
       )

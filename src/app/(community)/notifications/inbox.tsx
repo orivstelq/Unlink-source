@@ -15,7 +15,7 @@ export function Inbox({ profileId }: { profileId: string }) {
     <p>{inbox.error}</p><button className={controls.button} onClick={() => void inbox.refresh()}>Reload activity</button>
   </div>;
   if (!inbox.data) return <p role="status">Loading activity…</p>;
-  if (!inbox.data.items.length) return <p>You’re caught up. Link a discussion to follow its outcome. <Link href="/explore?view=pending">Find open discussions</Link>.</p>;
+  if (!inbox.data.items.length) return <p>No author updates yet. Link a discussion to follow its outcome. <Link href="/explore?view=pending">Find open discussions</Link>.</p>;
   return <ol className={styles.list} aria-label="Discussion updates" aria-busy={inbox.loading}>
     {inbox.data.items.map(item => <li key={item.postId} data-unread={item.unread}>
       <h2><Link href={`/posts/${item.postId}#outcome`}>{excerpt(item.title)}</Link></h2>

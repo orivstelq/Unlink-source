@@ -1,6 +1,7 @@
 import { ReadingChoices } from "./reading-choices";
 import { excerpt } from "@/lib/excerpt";
 import { varied } from "@/lib/recommendations";
+import { discoveryPreferences } from "@/server/community/reader-preferences";
 import { countLabel } from "@/lib/count-label";
 import { briefs } from "@/server/community/contributions";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export async function CommunityPicks({ peopleOnly = false }: { peopleOnly?: bool
     ...new Map(
       [...rows]
         .sort((a, b) => Number(b.interest) - Number(a.interest))
-        .filter((r) => !state?.linked.includes(r.username))
+        .filter((r) => !r.example && !state?.linked.includes(r.username))
         .map((r) => [r.username, r]),
     ).values(),
   ].slice(0, 3);
@@ -55,8 +56,10 @@ export async function CommunityPicks({ peopleOnly = false }: { peopleOnly?: bool
   const feature = rows.filter((r) => !r.resolved && r.format !== "Question" && r.excerpt.length > 70);
   const day = Math.floor(new Date().getTime() / 86400000);
   const chosen = varied(feature, day + 5, 3);
-  const highlighted = clubs.filter((c) => headlines.some((h) => h.slug === c.slug && h.challenge));
-  const choices = highlighted.length ? highlighted : clubs;
+  const muted = profile ? (await discoveryPreferences()).muted : [];
+  const eligibleClubs = clubs.filter((c) => !muted.includes("club:" + c.slug));
+  const highlighted = eligibleClubs.filter((c) => headlines.some((h) => h.slug === c.slug && h.challenge));
+  const choices = highlighted.length ? highlighted : eligibleClubs;
   const club = choices[day % choices.length];
   const challenge = headlines.find((r) => r.slug === club?.slug && r.challenge);
   const library = rows.some((r) => r.example);
@@ -163,7 +166,7 @@ export async function CommunityPicks({ peopleOnly = false }: { peopleOnly?: bool
     <div className={s.picks}>
       {peopleOnly ? (
         <>
-          {sections.people}
+          {sections.people ?? sections.spotlight}
           {sections.questions}
           {sections.worth}
         </>

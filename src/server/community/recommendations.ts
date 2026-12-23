@@ -3,6 +3,8 @@ import { cache } from "react";
 import { member, prominence, publicDb } from "./network";
 import type { PublicPost } from "@/types/public";
 import { topicWords } from "@/lib/recommendations";
+import { discoveryPreferences } from "./reader-preferences";
+import { emptyDiscovery } from "@/lib/reader-preferences";
 
 export type Candidate = {
   id: string;
@@ -20,6 +22,7 @@ export type Candidate = {
 // Only the public content connection sees these rows, so RLS applies to each branch.
 export const suggestions = cache(async (post?: PublicPost) => {
   const [{ profile, state }, db, pct] = await Promise.all([member(), publicDb(), prominence()]);
+  const prefs=profile?await discoveryPreferences():emptyDiscovery;
   const omit = [...(state?.blocked ?? []), profile?.username ?? ""];
   const clubs = [
     ...(state?.clubs ?? []),
@@ -30,22 +33,23 @@ export const suggestions = cache(async (post?: PublicPost) => {
   const words = topicWords(post ? post.title + " " + post.body.slice(0, 180) : "");
   const term = words.join(" | ") || "unlink";
   return db.$queryRaw<Candidate[]>`
- WITH candidates AS MATERIALIZED (
- (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND hidden_at IS NULL AND deleted_at IS NULL AND purged_at IS NULL
+ WITH muted_rooms AS MATERIALIZED (SELECT id FROM community.rooms WHERE 'room:'||slug=ANY(${prefs.muted}::text[])),
+ candidates AS MATERIALIZED (
+ (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND id<>ALL(${prefs.dismissed}::uuid[]) AND NOT coalesce('club:'||club_slug,'')=ANY(${prefs.muted}::text[]) AND room_id NOT IN (SELECT id FROM muted_rooms) AND hidden_at IS NULL AND deleted_at IS NULL AND purged_at IS NULL
  AND ${!!post} AND to_tsvector('simple'::regconfig,title||' '||body) @@ to_tsquery('simple',${term})
  ORDER BY created_at DESC LIMIT 24)
  UNION
- (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND (format IS NULL OR format IN ('Question','Editorial','Research','Build log','Discussion','Career','Peer review'))
+ (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND id<>ALL(${prefs.dismissed}::uuid[]) AND NOT coalesce('club:'||club_slug,'')=ANY(${prefs.muted}::text[]) AND room_id NOT IN (SELECT id FROM muted_rooms) AND (format IS NULL OR format IN ('Question','Editorial','Research','Build log','Discussion','Career','Peer review'))
  AND (catalog_key IS NULL OR mod(abs(hashtext(catalog_key)::bigint),100)<${pct})
  ORDER BY catalog_key IS NOT NULL,created_at DESC,id DESC LIMIT 36)
  UNION
- (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND (club_slug=${post?.club ?? null} OR format=${post?.format ?? "Question"})
+ (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND id<>ALL(${prefs.dismissed}::uuid[]) AND NOT coalesce('club:'||club_slug,'')=ANY(${prefs.muted}::text[]) AND room_id NOT IN (SELECT id FROM muted_rooms) AND (club_slug=${post?.club ?? null} OR format=${post?.format ?? "Question"})
  ORDER BY created_at DESC,id DESC LIMIT 20)
  UNION
- (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND ${!post} AND format='Discussion'
+ (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND id<>ALL(${prefs.dismissed}::uuid[]) AND NOT coalesce('club:'||club_slug,'')=ANY(${prefs.muted}::text[]) AND room_id NOT IN (SELECT id FROM muted_rooms) AND ${!post} AND format='Discussion'
  ORDER BY created_at DESC,id DESC LIMIT 12)
  UNION
- (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND ${!post} AND format='Career'
+ (SELECT id FROM community.posts WHERE NOT is_reply AND listed AND id<>ALL(${prefs.dismissed}::uuid[]) AND NOT coalesce('club:'||club_slug,'')=ANY(${prefs.muted}::text[]) AND room_id NOT IN (SELECT id FROM muted_rooms) AND ${!post} AND format='Career'
  ORDER BY created_at DESC,id DESC LIMIT 8)
  ), totals AS MATERIALIZED (SELECT * FROM community.item_totals(ARRAY(SELECT id FROM candidates))),
  scored AS (
@@ -59,7 +63,7 @@ export const suggestions = cache(async (post?: PublicPost) => {
  CASE WHEN EXISTS(SELECT FROM community.room_fields a1 JOIN community.room_fields a2 USING(field_id) JOIN community.rooms source ON source.id=a2.room_id WHERE a1.room_id=p.room_id AND source.slug=${post?.room.slug ?? null}) THEN 1 ELSE 0 END+
  CASE WHEN l.state='resolved' THEN 2 ELSE 0 END+
  CASE WHEN NOT ${!!post} AND p.format IN ('Discussion','Career') THEN 0.45 ELSE 0 END+
- least(3,t.like_count+t.reply_count)+
+ least(3,t.like_count+t.reply_count)-CASE WHEN EXISTS(SELECT 1 FROM community.posts hidden WHERE hidden.id=ANY(${prefs.dismissed}::uuid[]) AND (hidden.club_slug=p.club_slug OR hidden.room_id=p.room_id)) THEN 3 ELSE 0 END+
  1/(1+greatest(0,extract(epoch from now()-p.created_at))/86400)+
  CASE WHEN ${!!words.length} THEN ts_rank(to_tsvector('simple',p.title||' '||p.body),to_tsquery('simple',${term}))*42 ELSE 0 END+
  mod(abs(hashtext(p.id::text||current_date::text)::bigint),100)/100.0) score
@@ -67,6 +71,8 @@ export const suggestions = cache(async (post?: PublicPost) => {
  JOIN community.profiles a ON a.id=p.profile_id LEFT JOIN LATERAL community.read_loop(p.id) l ON true
  WHERE p.id<>coalesce(${post?.id ?? null}::uuid,'00000000-0000-0000-0000-000000000000') AND NOT a.archived AND a.username<>ALL(${omit}::text[])
  AND (p.catalog_key IS NULL OR mod(abs(hashtext(p.catalog_key)::bigint),100)<${pct})
+ AND p.id<>ALL(${prefs.dismissed}::uuid[])
+ AND NOT (coalesce('club:'||p.club_slug,'')=ANY(${prefs.muted}::text[]) OR 'room:'||r.slug=ANY(${prefs.muted}::text[]))
  )
  SELECT id,username,title,excerpt,club,format,example,resolved,replies,interest FROM scored
  ORDER BY interest DESC,score DESC,id DESC LIMIT 40`;

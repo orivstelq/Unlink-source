@@ -18,7 +18,7 @@
     "test": "node --import tsx --test tests/*.test.ts tests/*.test.tsx",
     "test:v2-performance": "tsx scripts/v2-performance.ts",
     "test:v2": "node --import tsx --test tests/v2.integration.ts",
-    "test:db": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/database.integration.ts && npm run test:admissions && npm run test:v2 && npm run test:interviews && npm run test:auth && npm run test:insider && npm run test:media && npm run test:videos && npm run test:activation && npm run test:structured && npm run test:shelves && npm run test:v22",
+    "test:db": "prisma generate && node --conditions=react-server --import tsx --test --test-concurrency=1 tests/database.integration.ts && npm run test:admissions && npm run test:v234 && npm run test:v2 && npm run test:interviews && npm run test:auth && npm run test:insider && npm run test:media && npm run test:videos && npm run test:activation && npm run test:structured && npm run test:shelves && npm run test:v22",
     "test:interviews": "prisma generate && tsx scripts/legacy-integration.ts interviews",
     "test:auth": "prisma generate && tsx scripts/legacy-integration.ts auth-http",
     "db:generate": "prisma generate",
@@ -54,7 +54,8 @@
     "referrals": "tsx scripts/referrals.ts",
     "test:v22": "node --import tsx --test tests/v22.integration.ts",
     "community:admission": "tsx scripts/managed-admissions.ts",
-    "test:admissions": "node --import tsx --test tests/managed-admissions.integration.ts"
+    "test:admissions": "node --import tsx --test tests/managed-admissions.integration.ts",
+    "test:v234": "node --import tsx --test tests/v234.integration.ts"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {

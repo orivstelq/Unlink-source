@@ -307,3 +307,5 @@
 .discoverRow > :is(button,a) { display:inline-flex; min-height:44px; align-items:center }
 .discoverRow .mobilePeople { border-block-end:0 }
 .discoverRow > button { min-height:44px }
+
+.discoverRow { flex-wrap:wrap; }

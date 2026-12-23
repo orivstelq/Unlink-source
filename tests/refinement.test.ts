@@ -29,7 +29,7 @@ test("editorial whitelist and audit inventory match the release", () => {
     { encoding: "utf8" },
   );
   assert.equal(result.status, 0);
-  assert.equal(result.stdout, readFileSync("docs/v2.3.2-inventory.csv", "utf8"));
+  assert.equal(result.stdout, readFileSync("docs/v2.3.4-inventory.csv", "utf8"));
   assert.equal(result.stdout.trim().split("\n").length, 550);
 });
 test("local editor cannot select a managed host or a mismatched port", () => {
@@ -50,10 +50,11 @@ test("local editor cannot select a managed host or a mismatched port", () => {
   }
 });
 
-test("reversing both guarded edits reconstructs the complete V2.2.2 and V2.2.1 libraries", async () => {
+test("reversing guarded edits reconstructs the complete V2.2.2 and V2.2.1 libraries", async () => {
   const { createHash } = await import("node:crypto");
   const { clubs, people, posts, replies, polls } = catalog();
   for (const [file, n, expected] of [
+    ["234", 25, "d225dbce0f8090cd590158a8fa5dc364db39d28f4287eede0d33fafded39bbbf"],
     ["232", 14, "a4e6f4b886a222ee7addbcc151f355fb66d0cf880c999782672a0b26213479ba"],
     ["231", 98, "18b46a83ec022727dd48eeaa8d531cc64f270900649d898094f1d43b6dff395a"],
     ["23", 117, "2eabd6354c81a00b8e915aa8680ff3030b0a7eeeaec7c94e879e9f53ec3f3b5d"],
@@ -61,7 +62,7 @@ test("reversing both guarded edits reconstructs the complete V2.2.2 and V2.2.1 l
   ] as const) {
     const before = JSON.parse(readFileSync("data/community/before-" + file + ".json", "utf8")) as Record<
       string,
-      Record<string, string>
+      Record<string, string> & {options?: string[]}
     >;
     assert.equal(Object.keys(before).length, n);
     for (const club of clubs) {
@@ -85,7 +86,7 @@ test("reversing both guarded edits reconstructs the complete V2.2.2 and V2.2.1 l
       if (old.category) post.category = old.category;
     }
     for (const reply of replies) if (before[reply.key]) reply.body = before[reply.key].body;
-    for (const poll of polls) if (before[poll.key]) poll.question = before[poll.key].question;
+    for (const poll of polls) if (before[poll.key]) {poll.question=before[poll.key].question;if(before[poll.key].options)poll.options=before[poll.key].options!;}
     // The predecessor digest also binds fields outside the edit whitelist,
     // including authors, parents, categories, poll options and career metadata.
     assert.equal(

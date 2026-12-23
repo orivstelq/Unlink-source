@@ -4,10 +4,10 @@ import { useRouter, usePathname } from "next/navigation";
 import { Search, X, Clock3, ArrowUpRight } from "lucide-react";
 import s from "./app-navigation.module.css";
 const store = "unlink:public-search:v1";
-const disabledKey = store + ":off";
+const enabledKey = store + ":enabled";
 function canRemember() {
   try {
-    return localStorage.getItem(disabledKey) !== "1";
+    return localStorage.getItem(enabledKey) === "1";
   } catch {
     return false;
   }
@@ -22,10 +22,10 @@ const targets = [
   ["fields", "Fields"],
 ];
 const actions = [
-  ["/feed?view=discover", "Discover"],
+  ["/feed?view=discover", "For you"],
   ["/clubs", "Browse clubs"],
   ["/explore?view=pending", "Open Loops"],
-  ["/explore", "Explore"],
+  ["/explore", "Discover"],
   ["/feed?view=random", "Random discussion"],
 ];
 export function QuickSearch() {
@@ -168,7 +168,7 @@ export function QuickSearch() {
                 id={"choice-" + i}
                 aria-selected={i === index}
                 tabIndex={-1}
-                onMouseEnter={() => select(i)}
+                onPointerMove={() => select(i)}
                 onClick={() => visit(i)}
               >
                 {!term && i < recent.length ? (
@@ -189,8 +189,8 @@ export function QuickSearch() {
                   select(0);
                 }
                 try {
-                  if (enabled) localStorage.removeItem(disabledKey);
-                  else localStorage.setItem(disabledKey, "1");
+                  if (enabled) {localStorage.removeItem(store);update([]);localStorage.setItem(enabledKey, "1");}
+                  else localStorage.removeItem(enabledKey);
                   setRemember(enabled);
                 } catch {
                   setRemember(false);

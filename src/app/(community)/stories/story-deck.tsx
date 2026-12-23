@@ -5,6 +5,8 @@ import styles from "../engagement.module.css";
 
 import Link from "next/link";
 import { replyInput } from "@/lib/social-policy";
+import { storyPositionKey } from "@/components/reading-scope";
+import { useInteractive } from "@/components/use-interactive";
 import type { Reply } from "@/types/social";
 import { ArrowUp, ArrowDown, MessageCircle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -26,7 +28,7 @@ export function StoryCategory({ current }: { current: string }) {
     </select>
   );
 }
-export function StoryDeck({ children, category }: { children: ReactNode; category: string | null }) {
+export function StoryDeck({ children, category, owner }: { children: ReactNode; category: string | null; owner?:string }) {
   const stories = Children.toArray(children);
   const viewport = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
@@ -34,7 +36,8 @@ export function StoryDeck({ children, category }: { children: ReactNode; categor
   useLayoutEffect(() => {
     const region = viewport.current;
     if (!region) return;
-    const key = "unlink:story-position";
+    const key = storyPositionKey(owner??null);
+    const url=location.pathname+location.search;
     const positionsKey = key + ":recent";
     const slides = Array.from(region.children) as HTMLElement[];
     const id = (slide?: HTMLElement) => slide?.querySelector("article")?.dataset.story;
@@ -80,6 +83,7 @@ export function StoryDeck({ children, category }: { children: ReactNode; categor
       position = JSON.stringify({
         category,
         batch,
+        url,
         id: id(slides[index]),
         offset: region.scrollTop - slides[index].offsetTop,
       });
@@ -102,7 +106,7 @@ export function StoryDeck({ children, category }: { children: ReactNode; categor
       region.removeEventListener("scroll", update);
       resize.disconnect();
     };
-  }, [category]);
+  }, [category,owner]);
 
   const navigateByKey = useEffectEvent((event: KeyboardEvent) => {
     const region = viewport.current;
@@ -110,7 +114,7 @@ export function StoryDeck({ children, category }: { children: ReactNode; categor
     if (!region || !(target instanceof HTMLElement) || event.defaultPrevented ||
       event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
       (target !== document.body && target !== region.closest("main") && !region.contains(target)) ||
-      target.closest("a,button,input,textarea,select,dialog,[contenteditable]") ||
+      target.closest("a,button,input,textarea,select,summary,dialog,[contenteditable]") ||
       document.querySelector("dialog:modal") || window.getSelection()?.type === "Range") return;
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
@@ -215,6 +219,7 @@ export function StoryReplies({
   owner?: string;
   initialCount: number;
 }) {
+  const interactive=useInteractive();
   const [count, update] = useState(initialCount);
   const [draft, write] = useState(""),
     [message, say] = useState(""),
@@ -280,6 +285,7 @@ export function StoryReplies({
       </Link>
       <button
         className={styles.button}
+        disabled={!interactive}
         aria-label="Preview replies"
         aria-haspopup="dialog"
         onClick={() => {
@@ -319,9 +325,9 @@ export function StoryReplies({
                 "Reply unavailable"
               ) : (
                 <>
-                  <Link href={"/posts/" + id + "?reply=" + r.id + "#reply-" + r.id}>
+                  <a href={"/posts/" + id + "?reply=" + r.id + "#reply-" + r.id}>
                     {r.author?.example && "Founding reply · "}@{r.author?.username}
-                  </Link>{" "}
+                  </a>{" "}
                   {r.body}
                 </>
               )}

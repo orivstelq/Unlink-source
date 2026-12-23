@@ -1,6 +1,7 @@
 import {Share} from "../feed-tools";
 import { Avatar } from "@/components/identity-mark";
 import { StoryReplies, CloseStories } from "./story-deck";
+import { CopyLink, MoreActions } from "../more-actions";
 import { Relay } from "../member-controls";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -78,7 +79,7 @@ export default async function Stories({ searchParams }: { searchParams: Search }
 
       {posts.length ? (
         <>
-          <StoryDeck category={page.category ?? null} key={`${page.category}:${posts.map((story) => story.id).join(",")}`}>
+          <StoryDeck owner={profile?.id} category={page.category ?? null} key={`${page.category}:${posts.map((story) => story.id).join(",")}`}>
             {posts.map((post) => (
               <article
                 data-length={
@@ -117,13 +118,11 @@ export default async function Stories({ searchParams }: { searchParams: Search }
                     saved={post.saved}
                     compact
                   />
-                  {profile && <Relay owner={profile.id} id={post.id} relayed={post.relayed} />}
-                  <PostActions
-                    postId={post.id}
-                    viewer={viewer}
-                    canDelete={profile?.id === post.author.id}
-                    compact
-                  />
+                  <MoreActions label="More story actions">
+                    <CopyLink path={"/posts/"+post.id}/>
+                    {profile && <Relay owner={profile.id} id={post.id} relayed={post.relayed}/>}
+                    <PostActions postId={post.id} viewer={viewer} canDelete={profile?.id === post.author.id} compact/>
+                  </MoreActions>
                 </div>
               </article>
             ))}

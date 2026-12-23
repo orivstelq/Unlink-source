@@ -1,0 +1,152 @@
+{
+  "club/kernel": {
+    "description": "Operating systems, databases and networks. If the server fell over at 3 am, we’d like to see the trace."
+  },
+  "club/entropy": {
+    "description": "Maths and physics you can try with paper, dice or a kitchen table. Small counterexamples especially welcome."
+  },
+  "v2:b6b3f2bbe8772f52a17cd648": {
+    "title": "When did EXPLAIN click for you?",
+    "body": "For me it was multiplying the little rows number by the big loops number. I had been reading the plan like a receipt."
+  },
+  "v2:9032811d6dd87a0f338840ae": {
+    "title": "Different route",
+    "body": "Roadworks blocked my usual walk. Took the alley behind the shops and found a whole sky painted on the ceiling. Walked back at noon to see it in better light. The blue had been coming from a shop window.",
+    "category": "observations"
+  },
+  "v2:3d4b85c6e1053bdb994eeaec": {
+    "title": "Design for the last screw",
+    "body": "Three parts, one screwdriver. Talk us through closing the case, then swap instructions with someone and try to get theirs open. Which screw needs more room?"
+  },
+  "v2:7987b1f059979c5e85ec9961": {
+    "title": "Eight minutes to change trains. Six of them at a crossing.",
+    "body": "I missed the last train twice this month. The station says eight minutes is plenty and their staff are right, if you happen to arrive when the pedestrian light is green. Who actually sets the minimum transfer time?"
+  },
+  "v2:4ae2874dbc6fca0803b91dbc": {
+    "title": "A repeatable carpet test",
+    "body": "Tape a square of carpet to a board, drive straight across it and mark the finish. Turn the board a quarter turn. If the drift turns with it, I’d check the pile before touching the steering."
+  },
+  "v2:f5ccc7c8c1a0e2fd3bbd9820": {
+    "title": "How do I get a child’s eye view of a model staircase?",
+    "body": "At 1:50 my phone camera is roughly the size of a small car. Anyone have a trick for checking what a kid can actually see through the stair railings?"
+  },
+  "v2:e59ecfb7555253e46b44b408": {
+    "title": "Rain diaries on one block",
+    "body": "Could residents mark the first dry patch after a shower on a shared grid? I'd like to separate surface slope from afternoon sun."
+  },
+  "v2:214b5b846cf3925f87ea6731": {
+    "title": "Tempo",
+    "body": "Took a metronome to the pond. Couldn’t get the frogs to agree on a tempo. On the way home I realised I’d been trying to put two separate calls on one line.",
+    "category": "discoveries"
+  },
+  "v2:5aba0ab80b887d08b272da47": {
+    "title": "An index for things that move",
+    "body": "Give a place one card and a business another. Write the street name as it appeared at the time on a third card. Connect the three with a dated sentence. The bakery occupied the corner when the street was called Mill Lane.\n\nIf the baker moves, write another sentence. If the lane changes its name, keep the old wording on the first card. A reader arriving through a handwritten envelope now has a way in.\n\nLeave room for disagreement. Two neighbors can remember different years, and the archive can hold both until another record turns up."
+  },
+  "v2:1b47131ad76479fda658f204": {
+    "title": "Hours with no recorded stock",
+    "body": "A NULL means we didn’t count. A zero means we looked and the shelf was empty. This only sees checks that have a row.\n\n```SQL\nSELECT shelf, count(*) FILTER (WHERE quantity IS NULL) AS missing,\n       count(*) FILTER (WHERE quantity = 0) AS empty\nFROM checks GROUP BY shelf;\n```"
+  },
+  "v2:8d554428d7cb6cbebab85798": {
+    "title": "An index of former names",
+    "body": "I keep the first mention of each name. Feed the cards in date order if you want a timeline.\n\n```Python\ndef aliases(records):\n    index = {}\n    for place, name in records:\n        names = index.setdefault(place, [])\n        if name not in names:\n            names.append(name)\n    return index\n```"
+  },
+  "v2:e13504b125a474a7f26d4a3c/1": {
+    "body": "Just tried it with a file named -v. Got the version number instead of my shopping list."
+  },
+  "v2:f0cbe68c6cc115af5b97cc01": {
+    "question": "Do you keep the first draft?",
+    "options": [
+      "Always",
+      "Only on big projects",
+      "Rarely"
+    ]
+  },
+  "v2:e224d0cf41b4a06167d671e9": {
+    "question": "Would you accept a longer commute for a private workspace?",
+    "options": [
+      "Yes",
+      "Only a few days a week",
+      "No"
+    ]
+  },
+  "v2:0420bfaa7adcd55334f3d491": {
+    "question": "Do you sketch before writing code?",
+    "options": [
+      "On paper",
+      "On screen",
+      "Only for tricky parts",
+      "Never"
+    ]
+  },
+  "v2:dfc1a3a24729087971121d19": {
+    "question": "How much would you share about an experiment that didn't work?",
+    "options": [
+      "With full notes",
+      "With a short explanation",
+      "Only privately"
+    ]
+  },
+  "v2:0d79e87ea5c8a412178d9c71": {
+    "question": "How many of your open tabs are actually for this task?",
+    "options": [
+      "One",
+      "Two to five",
+      "Six to ten",
+      "I've lost count"
+    ]
+  },
+  "v2:6e702ec3b3c41780711c5f14": {
+    "question": "No slides for the next hour. Still coming to the talk?",
+    "options": [
+      "Gladly",
+      "For a short talk",
+      "I'd miss the visuals"
+    ]
+  },
+  "v2:d70bd690d3f89bb305ad1e12": {
+    "question": "How much do you show people halfway through a project?",
+    "options": [
+      "Short notes",
+      "Live walkthrough",
+      "Working draft",
+      "I wait"
+    ]
+  },
+  "v2:4bcde35337382bd6e3bb164c": {
+    "question": "How do you keep track of all those ‘it's only a few bucks’ purchases?",
+    "options": [
+      "By hand",
+      "Spreadsheet",
+      "Receipts",
+      "I don't"
+    ]
+  },
+  "v2:1978303c88d4a63febb15a9d": {
+    "question": "Would you let a student shadow you on a perfectly ordinary workday?",
+    "options": [
+      "Any time",
+      "With notice",
+      "Only one task",
+      "No"
+    ]
+  },
+  "v2:e4c48d7b67038072c4a070cd": {
+    "question": "Would you move for a six-month project?",
+    "options": [
+      "Yes",
+      "With housing covered",
+      "Only nearby",
+      "No"
+    ]
+  },
+  "v2:26097644aa7440ab8a1e4045": {
+    "question": "Which files from your last project are still on your laptop?",
+    "options": [
+      "Final files",
+      "Process notes",
+      "One artifact",
+      "Everything"
+    ]
+  }
+}

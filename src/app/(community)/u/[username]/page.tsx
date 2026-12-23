@@ -104,10 +104,10 @@ export default async function UserProfile({
         replies.length ? (
           replies.map((r) => (
             <article key={r.id} className={s.section}>
-              <Link href={"/posts/" + r.root + "?reply="+r.id+"#reply-" + r.id}>
+              <a href={"/posts/" + r.root + "?reply="+r.id+"#reply-" + r.id}>
                 <strong>{excerpt(r.title)}</strong>
                 <p>{excerpt(r.body,220)}</p>
-              </Link>
+              </a>
             </article>
           ))
         ) : (

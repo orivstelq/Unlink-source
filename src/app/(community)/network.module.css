@@ -1002,3 +1002,5 @@ button:is(:hover, :focus-visible) > .disconnect {
 @media(max-width:900px){
   .grid .row:has(.viewClub) { align-self:stretch; width:100% }
 }
+
+.reviewedRange { white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--mono); font-size:var(--type-meta); background:var(--surface); border:1px solid var(--line); padding:12px; max-width:100%; overflow:auto; }

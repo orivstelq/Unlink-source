@@ -52,7 +52,7 @@ export default async function Home() {
                     <strong>{excerpt(p.title)}</strong>
                     <p>{excerpt(p.excerpt,154)}</p>
                     <ArrowUpRight size={17} aria-hidden="true" />
-                  </Link>{preview?.root===p.id&&<Link className={s.response} href={"/posts/"+p.id+"#reply-"+preview.id}>{preview.example?"Founding reply":"Reply"} · @{preview.username} · {excerpt(preview.excerpt,110)}</Link>}
+                  </Link>{preview?.root===p.id&&<a className={s.response} href={"/posts/"+p.id+"?reply="+preview.id+"#reply-"+preview.id}>{preview.example?"Founding reply":"Reply"} · @{preview.username} · {excerpt(preview.excerpt,110)}</a>}
                 </li>
               ))}
             </ul>

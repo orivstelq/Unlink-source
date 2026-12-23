@@ -13,6 +13,8 @@ import s from "./network.module.css";
 const fields = {
   focus: "Currently working on",
   ask: "Ask me about",
+  figuring_out: "Currently figuring out",
+  collaboration: "Collaboration availability",
   interests: "Interests",
   skills: "Skills",
   projects: "Projects",
@@ -97,6 +99,8 @@ export async function Portfolio({ person }: { person: PublicProfileDetails }) {
           <strong>Ask me about</strong> · {values.ask}
         </p>
       )}
+      {values.figuring_out && <p><strong>Currently figuring out</strong> · {values.figuring_out}</p>}
+      {values.collaboration && <p><strong>Collaboration</strong> · {values.collaboration}</p>}
       {values.projects && (
         <section className={s.section}>
           <h2>Projects</h2>
@@ -110,14 +114,14 @@ export async function Portfolio({ person }: { person: PublicProfileDetails }) {
         today={new Date().toISOString().slice(0, 10)}
       />
       {Object.keys(fields).some(
-        (k) => !["projects", "focus", "ask", "interests"].includes(k) && values[k],
+        (k) => !["projects", "focus", "ask", "interests", "figuring_out", "collaboration"].includes(k) && values[k],
       ) && (
         <details className={s.toggle}>
           <summary>Skills, links and more</summary>
           <div className={s.portfolio}>
             {Object.entries(fields).map(([key, label]) => {
               const v = values[key];
-              if (!v || ["projects", "focus", "ask", "interests"].includes(key)) return null;
+              if (!v || ["projects", "focus", "ask", "interests", "figuring_out", "collaboration"].includes(key)) return null;
               return (
                 <div key={key} className={s.row}>
                   <strong>{label}</strong>

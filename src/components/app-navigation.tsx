@@ -2,6 +2,8 @@
 import {Encounters} from "./encounters";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { setReadingScope } from "./reading-scope";
+import { UUID_PATTERN } from "@/lib/post-policy";
 import { useHomeFeed } from "./feed-preference";
 import { QuickSearch } from "./quick-search";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -25,7 +27,6 @@ import {
   CircleUserRound,
   PanelLeft,
   Hash,
-  Search,
   X,
   Newspaper,
   ChevronUp,
@@ -37,7 +38,7 @@ import { Brand } from "./brand";
 import { ThemeControl } from "./theme";
 import styles from "./app-navigation.module.css";
 export type NavigationState =
-  | { kind: "member"; username: string }
+  | { kind: "member"; username: string; profileId: string }
   | { kind: "guest" | "onboarding" | "unavailable" };
 function subscribeSidebar(f: () => void) {
   window.addEventListener("storage", f);
@@ -103,6 +104,7 @@ export function AppNavigation({
   const savedCompact = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const compact = preference ?? savedCompact;
   const user = state.kind === "member" ? state.username : null;
+  useLayoutEffect(()=>{setReadingScope(state.kind==="member"?state.profileId:null)},[state]);
   const positions = useRef(new Map<string, number>()),
     returning = useRef("");
   const address = pathname + (search.size ? "?" + search.toString() : "");
@@ -176,8 +178,6 @@ export function AppNavigation({
     return () => events.abort();
   }, [address]);
   const profile = user ? "/u/" + user.toLowerCase() : "/sign-in";
-  const discover =
-    (pathname === "/feed" && search.get("view") === "discover");
   const create = user ? "/feed?compose=post#compose-heading" : "/sign-in";
   const context = contextual && discovery.has(pathname);
   useLayoutEffect(() => {
@@ -185,38 +185,41 @@ export function AppNavigation({
       document.documentElement.dataset.quiet = String(localStorage.getItem("unlink:quiet") === "true");
     } catch {}
   }, []);
-  // Keep the existing session-change and account-response generation checks.
+  // The account read may finish after navigation. Discard stale responses;
+  // explicitly aborting this fetch during a WebKit route change raises a native load error.
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     let sequence = 0;
     function refreshAccount() {
       const request = ++sequence;
-      fetch("/api/me", { cache: "no-store", signal: controller.signal })
+      fetch("/api/me", { cache: "no-store", keepalive: true })
         .then(async (response) => {
           if (response.status === 401) return { kind: "guest" } as NavigationState;
           if (!response.ok) return { kind: "unavailable" } as NavigationState;
           const data = await response.json();
-          if (typeof data.username === "string" && /^[A-Za-z0-9][A-Za-z0-9_]{2,29}$/.test(data.username))
-            return { kind: "member", username: data.username } as NavigationState;
+          if (typeof data.username === "string" && /^[A-Za-z0-9][A-Za-z0-9_]{2,29}$/.test(data.username) && typeof data.id==="string" && UUID_PATTERN.test(data.id))
+            return { kind: "member", username: data.username, profileId:data.id } as NavigationState;
           return { kind: data.onboardingRequired === true ? "onboarding" : "unavailable" } as NavigationState;
         })
         .then((value) => {
-          if (!controller.signal.aborted && request === sequence) setState(value);
+          if (active && request === sequence) setState(value);
         })
         .catch(() => {
-          if (!controller.signal.aborted && request === sequence) setState({ kind: "unavailable" });
+          if (active && request === sequence) setState({ kind: "unavailable" });
         });
     }
     const visible = () => {
       if (document.visibilityState === "visible") refreshAccount();
     };
     refreshAccount();
-    window.addEventListener("unlinked:session-changed", refreshAccount);
+    const sessionChanged=()=>{setReadingScope(null);setState({kind:"unavailable"});positions.current.clear();returning.current="";refreshAccount();};
+    window.addEventListener("unlinked:session-changed", sessionChanged);
     window.addEventListener("focus", refreshAccount);
     document.addEventListener("visibilitychange", visible);
     return () => {
-      controller.abort();
-      window.removeEventListener("unlinked:session-changed", refreshAccount);
+      active = false;
+      sequence++;
+      window.removeEventListener("unlinked:session-changed", sessionChanged);
       window.removeEventListener("focus", refreshAccount);
       document.removeEventListener("visibilitychange", visible);
     };
@@ -244,8 +247,7 @@ export function AppNavigation({
     return () => desktop.removeEventListener("change", resize);
   }, [community]);
   function current(href: string): "page" | "location" | undefined {
-    if (href === "/feed") return pathname === "/feed" && !discover ? "page" : undefined;
-    if (href.includes("?view=discover")) return discover ? "page" : undefined;
+    if (href === "/feed") return pathname === "/feed" ? "page" : undefined;
     if (pathname === href) return "page";
     if (href === "/settings/account" && pathname.startsWith("/settings/")) return "location";
     return pathname.startsWith(href + "/") ? "location" : undefined;
@@ -274,8 +276,7 @@ export function AppNavigation({
   const primary = [
     [user ? homeFeed : "/", "Home", House],
     ...(!user ? [["/feed", "Feed", List] as const] : []),
-    ["/feed?view=discover", "For you", Compass],
-    ["/explore", "Search", Search],
+    ["/explore", "Discover", Compass],
     ["/clubs", "Clubs", Users],
     ["/stories", "Stories", Layers3],
     ["/workbench", "Workbench", Code2],
@@ -283,7 +284,7 @@ export function AppNavigation({
   ] as const;
   const tabs = [
     [user ? homeFeed : "/", "Home", House],
-    ["/feed?view=discover", "For you", Compass],
+    ["/explore", "Discover", Compass],
     [create, "Create", Plus],
     ["/clubs", "Clubs", Users],
     [profile, "Profile", CircleUserRound],
@@ -304,11 +305,10 @@ export function AppNavigation({
                   ] as const)
                 : []),
             ] as const,
-            career,
           ].map((group, i) =>
             group.length ? (
               <div className={styles.group} key={i}>
-                {i !== 0 && <small>{["", "Personal", "Careers"][i]}</small>}
+                {i !== 0 && <small>{["", "Personal"][i]}</small>}
                 {group.map(([href, label, Icon]) => (
                   <Link
                     key={label}
@@ -317,11 +317,7 @@ export function AppNavigation({
                     aria-label={label}
                     prefetch={false}
                     aria-current={
-                      label === "For you" && pathname === "/explore"
-                        ? undefined
-                        : label === "Home" && user
-                          ? current("/feed")
-                          : current(href)
+                      label === "Home" && user ? current("/feed") : current(href)
                     }
                   >
                     <Icon size={19} aria-hidden="true" strokeWidth={1.7} />
@@ -331,7 +327,8 @@ export function AppNavigation({
               </div>
             ) : null,
           )}
-          <SecondaryNav key={pathname} current={current} />
+          <SecondaryNav key={"community:"+pathname} current={current} />
+          <SecondaryNav key={"careers:"+pathname} current={current} items={career} label="Careers" storageKey="unlink:careers-expanded" Icon={Building2}/>
           {pathname.startsWith("/rooms") && rooms.length > 0 && (
             <div className={styles.group}>
               <small>Open Rooms</small>
@@ -351,7 +348,7 @@ export function AppNavigation({
           )}
         </div>
         <details className={styles.account}>
-          <summary aria-label="Your account">
+          <summary aria-label={user ? "@" + user + " account menu" : "Your account"}>
             {user ? <Avatar name={user} size={27} /> : <CircleUserRound size={20} aria-hidden="true" />}
             <span>{user ? "@" + user : "Your account"}</span>
             <ChevronUp size={16} aria-hidden="true" />
@@ -414,7 +411,7 @@ export function AppNavigation({
         <div className={styles.headerControls}>
           {community &&
             (user ? (
-              <Link href={create} className={styles.write} onClick={routeClick}>
+              (pathname !== "/feed" || search.get("view") !== null) && <Link href={create} className={styles.write} onClick={routeClick}>
                 <SquarePen size={16} aria-hidden="true" />
                 New post
               </Link>
@@ -492,7 +489,7 @@ export function AppNavigation({
               href={href}
               prefetch={false}
               scroll={label === "Create" || (!user && label === "Profile")}
-              aria-current={label === "Home" && user ? current("/feed") : current(href)}
+              aria-current={label === "Home" && (user || pathname === "/feed") ? current("/feed") : current(href)}
               aria-label={!user && (label === "Profile" || label === "Create") ? "Sign in · " + label : label}
             >
               <Icon size={21} strokeWidth={1.7} aria-hidden="true" />
@@ -557,29 +554,29 @@ export function AppNavigation({
   );
 }
 
-function SecondaryNav({ current }: { current: (url: string) => "page" | "location" | undefined }) {
-  const [open, show] = useState(() => secondary.some(([href]) => current(href)));
+function SecondaryNav({ current,items=secondary,label="Community",storageKey="unlink:community-expanded",Icon=Layers3 }: { current: (url: string) => "page" | "location" | undefined; items?: ReadonlyArray<readonly [string,string,typeof Layers3]>;label?:string;storageKey?:string;Icon?:typeof Layers3 }) {
+  const [open, show] = useState(() => items.some(([href]) => current(href)));
   const id = useId();
   const opener=useRef<HTMLButtonElement>(null);
-  const active=secondary.some(([href])=>current(href));
-  useEffect(()=>{const frame=requestAnimationFrame(()=>{try{show(active||localStorage.getItem("unlink:community-expanded")==="yes")}catch{show(active)}});return ()=>cancelAnimationFrame(frame)},[active]);
-  function toggleGroup(value:boolean){show(value);try{localStorage.setItem("unlink:community-expanded",value?"yes":"no")}catch{}}
+  const active=items.some(([href])=>current(href));
+  useEffect(()=>{const frame=requestAnimationFrame(()=>{try{show(active||localStorage.getItem(storageKey)==="yes")}catch{show(active)}});return ()=>cancelAnimationFrame(frame)},[active,storageKey]);
+  function toggleGroup(value:boolean){show(value);try{localStorage.setItem(storageKey,value?"yes":"no")}catch{}}
   return (
     <div className={styles.more} onKeyDown={e=>{if(e.key==="Escape"&&open){e.preventDefault();e.stopPropagation();toggleGroup(false);opener.current?.focus()}}}>
       <button
         type="button"
-        title="Community"
-        aria-label="Community"
+        title={label}
+        aria-label={label}
         aria-expanded={open}
         aria-controls={id}
         ref={opener} onClick={() => toggleGroup(!open)}
       >
-        <Layers3 size={18} aria-hidden="true" />
-        <span>Community</span>
+        <Icon size={18} aria-hidden="true" />
+        <span>{label}</span>
         <ChevronUp size={15} aria-hidden="true" />
       </button>
       <div id={id} hidden={!open}>
-        {secondary.map(([href, label, Icon]) => (
+        {items.map(([href, label, Icon]) => (
           <Link
             key={label}
             href={href}

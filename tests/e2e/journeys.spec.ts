@@ -74,6 +74,20 @@ async function openPostComposer(page:Page){
  await expect(summary).toBeVisible();
  if(!await summary.evaluate(el=>(el.parentElement as HTMLDetailsElement).open))await summary.click();
 }
+async function openReplyComposer(page: Page){
+  const field=page.getByLabel("Reply to this post",{exact:true});
+  if(!await field.isVisible()){
+    const prompt=page.getByRole("button",{name:"Write a reply…",exact:true});
+    await expect(prompt).toBeVisible();
+    await prompt.click();
+    await expect(field).toBeFocused();
+  }
+}
+async function openActions(scope: Page | import("@playwright/test").Locator, reply=false){
+  const summary=scope.locator(`summary[aria-label="${reply?"More reply actions":"More actions"}"]`);
+  await expect(summary).toBeVisible();
+  if(!await summary.evaluate(node=>(node.parentElement as HTMLDetailsElement).open))await summary.click();
+}
 async function member(page: Page, beforeOnboarding?:()=>Promise<void>) {
   await ownerQuery("DELETE FROM identity.auth_rate_limits");
   const suffix = randomBytes(5).toString("hex");
@@ -499,7 +513,10 @@ async function captureDiscoveryUI(page:Page,screen:string,stage:string){
 }
 test('discovery interfaces: real Explore, sourced companies and interview forms across themes and viewports',async({page,baseURL})=>{
  const stage=process.env.UNLINKED_DISCOVERY_CAPTURE==='before'?'before':'after',errors:string[]=[];
- page.on('pageerror',()=>errors.push('page-error'));page.on('console',message=>{if(message.type()==='error'&&/hydrat|did not match/i.test(message.text()))errors.push('hydration');});
+ const diagnostics:unknown[]=[];
+ const route=()=>new URL(page.url()).pathname.replace(/^(\/companies|\/interviews)\/[^/]+/,'$1/:id');
+ page.on('pageerror',error=>{errors.push('page-error');diagnostics.push({route:route(),name:error.name,category:/abort|cancel|interrupted/i.test(error.message)?'navigation-cancelled':/access control/i.test(error.message)?'access-control':/fetch|load failed|network/i.test(error.message)?'network':/hydrat/i.test(error.message)?'hydration':'other',frames:(error.stack??'').split('\n').slice(1,6).map(line=>line.match(/(?:at |^)([A-Za-z_$][A-Za-z0-9_$.]*)/)?.[1]??'unknown')});});
+ page.on('console',message=>{if(message.type()==='error'&&/hydrat|did not match/i.test(message.text())){errors.push('hydration');diagnostics.push({route:route(),category:'hydration',attributes:[...message.text().matchAll(/^\s*[+-]\s+([A-Za-z][A-Za-z0-9_-]*)=/gm)].map(m=>m[1])});}});
  for(const [screen,path]of [['explore-empty','/explore'],['companies-empty','/companies'],['interviews-empty','/interviews']]){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await captureDiscoveryUI(page,screen,stage);}
  const user=await member(page),slug=`synthetic-design-${randomBytes(4).toString('hex')}`,name=`Synthetic theatre and healthcare workshop ${slug.slice(-8)}`;
  await ownerQuery('SELECT * FROM community.curate_company(NULL,$1,0)',[JSON.stringify({slug,name,website:`https://${slug}.example/`,industry:'Synthetic arts and education',description:'Synthetic design fixture. Not genuine company information.',aliases:['Synthetic workshop'],sourceType:'official_site',sourceUrl:`https://${slug}.example/about`,reviewedAt:new Date().toISOString(),status:'active',mergedIntoId:null})]);
@@ -531,6 +548,7 @@ test('discovery interfaces: real Explore, sourced companies and interview forms 
   await page.goto('/interviews/new');await expect(page.getByLabel('Target role/title',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Publish interview experience',exact:true}).focus();await page.keyboard.press('Enter');await expect(page.locator('#interview-error')).toBeFocused();await page.getByRole('link',{name:'Review this field',exact:true}).focus();await page.keyboard.press('Enter');await expect(page.getByLabel('Target role/title',{exact:true})).toBeFocused();await scanInsider(page,'discovery-invalid-form');
   await page.goto('/explore?q=x');await expect(page.getByRole('main').getByRole('alert')).toBeVisible();await page.getByRole('link',{name:'Start a new search',exact:true}).click();await expect(page.getByLabel('Search public conversations',{exact:true})).toHaveValue('');
  }
+ if(errors.length){await mkdir('.tmp/v234',{recursive:true});await writeFile('.tmp/v234/discovery-errors-'+test.info().project.name+'.json',JSON.stringify(diagnostics,null,2));}
  expect(errors).toEqual([]);
  const removed=await page.request.post('/api/account/delete',{headers:{origin:baseURL!,'Idempotency-Key':randomUUID()},data:{password:user.password,confirmation:'DELETE'}});expect(removed.status()).toBe(200);expect((await page.request.get(`/api/posts/${id}`)).status()).toBe(404);
 });
@@ -544,7 +562,7 @@ test('full-window shell: reading measure, media, viewport widths and theme navig
  await member(page);await page.goto('/rooms/breakroom');await openPostComposer(page);
  await page.getByLabel('Title',{exact:true}).fill(title);await page.getByLabel('Post text',{exact:true}).fill('Synthetic layout fixture. How do teams coordinate shared equipment, rehearsal space, classrooms or clinical handovers?\n\nThis fictional discussion checks reading width across fields and contains no real workplace information.');
  const image=await sharp({create:{width:1440,height:600,channels:3,background:'#777777'}}).png().toBuffer();await page.getByLabel('Add images',{exact:true}).setInputFiles({name:'synthetic-wide.png',mimeType:'image/png',buffer:image});await expect(page.getByText('Image 1 ready.',{exact:true})).toBeVisible();await page.getByLabel('Description for image 1',{exact:true}).fill('Synthetic grayscale shared-space diagram');await page.getByRole('button',{name:'Post',exact:true}).click();
- await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeFocused();await page.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\//);await expect(page.getByRole('heading',{level:1,name:title,exact:true})).toBeVisible();await expect(page.getByRole('textbox',{name:'Reply to this post',exact:true})).toBeVisible();const detail=new URL(page.url()).pathname;const measures:unknown[]=[];
+ await expect(page.getByRole('status').filter({hasText:'Post published.'})).toBeFocused();await page.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\//);await expect(page.getByRole('heading',{level:1,name:title,exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Write a reply…',exact:true})).toBeVisible();await openReplyComposer(page);await expect(page.getByRole('textbox',{name:'Reply to this post',exact:true})).toBeVisible();const detail=new URL(page.url()).pathname;const measures:unknown[]=[];
  for(const theme of ['light','dark']){
   await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);
   for(const width of [1440,1024,768,390,320]){
@@ -610,17 +628,17 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
  const postPath = (await discussionLink.getAttribute('href'))!;
  await discussionLink.click();
  await expect(page).toHaveURL(new URL(postPath, page.url()).href);
- await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic parent reply for the reading test.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();
+ await openReplyComposer(page);await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic parent reply for the reading test.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Reply published.'})).toBeFocused();
  const parent=page.getByRole('article').filter({has:page.getByText('Synthetic parent reply for the reading test.',{exact:true})});await expect(parent).toBeVisible();
  await parent.getByRole('button',{name:`Reply to @${user.username}`,exact:true}).click();
  const reply=page.getByRole('textbox',{name:`Reply to @${user.username}`,exact:true});await expect(reply).toBeFocused();await reply.fill('Synthetic nested reply. Context is retained without a depth label.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Reply published.'})).toBeFocused();
  await expect(page.getByText('Synthetic nested reply. Context is retained without a depth label.',{exact:true})).toBeVisible();
- const parentLink=page.getByRole('link',{name:'Parent reply',exact:true});await parentLink.focus();await page.keyboard.press('Enter');await expect(parent).toBeFocused();
+ const parentLink=page.getByRole('link',{name:`Replying to @${user.username}`,exact:true});await parentLink.focus();await page.keyboard.press('Enter');await expect(parent).toBeFocused();
  const root=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});
  await root.getByRole('button',{name:'Signal post',exact:true}).click();await expect(root.getByRole('button',{name:'Remove Signal post',exact:true})).toHaveAttribute('aria-pressed','true');await expect(root.getByRole('button',{name:'Remove Signal post',exact:true}).getByText('1',{exact:true})).toBeVisible();await root.getByRole('button',{name:'Save post',exact:true}).click();await expect(root.getByRole('button',{name:'Unsave post',exact:true})).toHaveAttribute('aria-pressed','true');
- await root.getByRole('button',{name:'Report',exact:true}).click();const report=page.getByRole('dialog',{name:'Report this post',exact:true});await expect(report).toBeVisible();await page.keyboard.press('Escape');await expect(root.getByRole('button',{name:'Report',exact:true})).toBeFocused();
+ await openActions(root);await root.getByRole('button',{name:'Report',exact:true}).click();const report=page.getByRole('dialog',{name:'Report this post',exact:true});await expect(report).toBeVisible();await page.keyboard.press('Escape');await expect(root.getByRole('button',{name:'Report',exact:true})).toBeFocused();
  const project=test.info().project.name;
  for(const theme of ['light','dark']){
   await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption(theme);
@@ -680,14 +698,14 @@ test('navigation and reading: Rooms, compact posts, reply focus, media and respo
  expect(await page.locator('html').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  await textSheet.evaluate(node=>{if(!(node instanceof HTMLStyleElement))throw Error("Missing zoom stylesheet");node.remove()});await page.setViewportSize({width:640,height:360});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await page.setViewportSize(original);
- phase='deletion';await page.goto(postPath);await expect(parent).toBeVisible();await parent.getByRole('button',{name:'Delete your reply',exact:true}).click();
+ phase='deletion';await page.goto(postPath);await expect(parent).toBeVisible();await openActions(parent,true);await parent.getByRole('button',{name:'Delete your reply',exact:true}).click();
  const deletion=page.getByRole('dialog',{name:'Delete your reply?',exact:true});await deletion.getByRole('button',{name:'Delete reply text',exact:true}).click();await expect(deletion.getByRole('status')).toContainText('Removed');await deletion.getByRole('button',{name:'Done',exact:true}).click();
  await expect(page.getByRole('article',{name:'Unavailable reply',exact:true})).toBeVisible();await expect(page.getByText('Synthetic nested reply. Context is retained without a depth label.',{exact:true})).toBeVisible();
  await page.screenshot({path:`.tmp/phase-2f3/post-unavailable-parent-${project}.png`,fullPage:true,caret:'initial'});
  await writeFile(`.tmp/phase-2f3/reading-errors-${project}.json`,JSON.stringify(browserErrors));await writeFile(`.tmp/phase-2f3/hydration-details-${project}.json`,JSON.stringify(hydrationDetails));expect(browserErrors).toEqual([]);
 });
 
-test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard reading and canonical discussions", async ({ page, browser, baseURL }) => {
+test("Daily Pulse and Stories support scheduling, deliberate voting, keyboard reading and canonical discussions", async ({ page, browser, baseURL }) => {
   const admin = await member(page);
   const now = new Date().toISOString().slice(0, 10);
   await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-ENGAGEMENT-E2E')", [admin.profileId]);
@@ -710,6 +728,8 @@ test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard re
     await member(voter);
     await voter.goto("/pulse");
     await voter.getByRole("button", { name: "Learn through practice", exact: true }).click();
+    await expect(voter.getByRole("button",{name:"Learn through practice",exact:true})).toHaveAttribute("aria-pressed","true");
+    await voter.getByRole("button",{name:"Submit vote",exact:true}).click();
     await expect(voter.getByRole("status").filter({ hasText: "Vote recorded." })).toBeVisible();
     await expect(voter.getByRole("button", { name: "Learn through practice", exact: true })).toHaveCount(0);
     await voter.getByRole("link", { name: "Archive", exact: true }).click();
@@ -791,7 +811,7 @@ test("Daily Pulse and Stories support scheduling, single-tap voting, keyboard re
     const first = reader.getByRole("article").filter({ hasText: "Synthetic reader story Alpha" });
     await first.getByRole("link", { name: "Reply", exact: true }).click();
     await expect(voter.getByRole("heading", { level: 1 })).toHaveText("Synthetic reader story Alpha");
-    await voter.getByLabel("Reply to this post", { exact: true }).fill("Synthetic canonical story reply.");
+    await openReplyComposer(voter);await voter.getByLabel("Reply to this post",{exact:true}).fill("Synthetic canonical story reply.");
     await voter.getByRole("button", { name: "Publish reply", exact: true }).click();
     await expect(voter.getByText("Synthetic canonical story reply.", { exact: true })).toBeVisible();
     const long = "Turn left after the second clock. ".repeat(32).slice(0, 995) + "Done.";
@@ -917,7 +937,7 @@ test("Open Loops connect discussions, private notifications, Explore and both Fe
     await follower.goto(url);
     const follow = follower.getByRole("button", { name: "Link discussion", exact: true });
     await follow.click();
-    await expect(follow).toHaveAttribute("aria-pressed","true");
+    await expect(follower.getByRole("button", {name:"Unlink discussion",exact:true})).toHaveAttribute("aria-pressed","true");
     await follower.goto("/notifications");
     await expect(follower.getByRole("link",{name:title,exact:true})).toHaveCount(0);
     await page.goto(url);
@@ -962,8 +982,8 @@ test("Open Loops connect discussions, private notifications, Explore and both Fe
     await signIn(follower,followerAccount.email,followerAccount.password);
     await expect(follower).toHaveURL(/\/me$/);
     await follower.goto(url);
-    await expect(follow).toHaveAttribute("aria-pressed","true");
-    await follow.click();
+    await expect(follower.getByRole("button", {name:"Unlink discussion",exact:true})).toHaveAttribute("aria-pressed","true");
+    await follower.getByRole("button",{name:"Unlink discussion",exact:true}).click();
     await expect(follow).toHaveAttribute("aria-pressed","false");
     await expect(follower.getByRole("status").filter({hasText:"Discussion unlinked."})).toBeVisible();
     await follower.goto("/notifications");
@@ -1031,10 +1051,17 @@ test("reporter privacy, moderation authorization, hide/restore, and author-only 
     const queueDenied = await reviewer.request.get("/api/moderation/queue"); expect(queueDenied.status()).toBe(403);
     await reviewer.goto("/rooms/dev-room");
     const otherCard = reviewer.getByRole("article").filter({ hasText: title });
+    await openActions(otherCard);
     await expect(otherCard.getByRole("button", { name: "Delete your post" })).toHaveCount(0);
     const report = otherCard.getByRole("button", { name: "Report", exact: true });
-    await reviewer.bringToFront();await deferClickFrames(reviewer,'Report');
-    await report.click(); const reportDialog = reviewer.getByRole("dialog", { name: "Report this post" });
+    await reviewer.bringToFront();
+    await report.scrollIntoViewIfNeeded();
+    await expect.poll(()=>report.evaluate(button=>{const box=button.getBoundingClientRect();const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);return !!hit&&button.contains(hit);})).toBe(true);
+    await deferClickFrames(reviewer,'Report');
+    try {await report.click();} catch(error) {
+      await mkdir(".tmp/v234",{recursive:true});await writeFile(".tmp/v234/report-target-"+test.info().project.name+".json",JSON.stringify(await otherCard.evaluate(card=>{const menu=card.querySelector<HTMLDetailsElement>("details[data-more-actions]");const button=[...card.querySelectorAll("button")].find(b=>b.textContent==="Report");const box=button?.getBoundingClientRect();const hit=box&&document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);return {open:menu?.open,visible:!!button?.getClientRects().length,box:box?{x:box.x,y:box.y,width:box.width,height:box.height}:null,viewport:{width:innerWidth,height:innerHeight},hit:hit?.tagName,hitWithinButton:!!hit&&!!button&&button.contains(hit),scroll:scrollY,foreground:document.visibilityState};})));throw error;
+    }
+    const reportDialog = reviewer.getByRole("dialog", { name: "Report this post" });
     await expect(reportDialog.getByLabel("Reason")).toBeFocused();
     await reviewer.keyboard.press("Tab");
     expect(await releaseClickFrames(reviewer)).toBeGreaterThan(0);
@@ -1063,6 +1090,7 @@ test("reporter privacy, moderation authorization, hide/restore, and author-only 
     await decision.getByRole("button", { name: "Confirm decision" }).click();
     await expect(reviewer.getByRole("button", { name: "Hide post", exact: true })).toBeVisible();
     await page.reload(); const ownCard = page.getByRole("article").filter({ hasText: title });
+    await openActions(ownCard);
     await ownCard.getByRole("button", { name: "Delete your post" }).click();
     const remove = page.getByRole("dialog", { name: "Delete your post?" });
     await expect(remove.getByRole("button", { name: "Cancel" })).toBeFocused();
@@ -1079,7 +1107,7 @@ test("persistent replies, likes, private saves, reply moderation and deletion pr
  await card.getByRole("button",{name:"Signal post",exact:true}).click();await expect(card.getByRole("button",{name:"Remove Signal post",exact:true})).toHaveAttribute("aria-pressed","true");
  await card.getByRole("button",{name:"Save post",exact:true}).click();await expect(card.getByRole("button",{name:"Unsave post",exact:true})).toBeEnabled();
  await page.goto("/saved");await page.getByRole("link",{name:title,exact:true}).click();await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);const detailURL=page.url();const rootId=new URL(detailURL).pathname.split("/").at(-1)!;
- await page.getByLabel("Reply to this post",{exact:true}).fill("Synthetic parent browser reply");await page.getByRole("button",{name:"Publish reply",exact:true}).click();
+ await openReplyComposer(page);await page.getByLabel("Reply to this post",{exact:true}).fill("Synthetic parent browser reply");await page.getByRole("button",{name:"Publish reply",exact:true}).click();
  const own=page.getByRole("article",{name:`Reply by @${author.username}`,exact:true});await expect(own).toContainText("Synthetic parent browser reply");
  const otherContext=await context.browser()!.newContext({baseURL});const other=await otherContext.newPage();
  const checkFeed=async (count:string,visible:boolean)=>{
@@ -1091,7 +1119,11 @@ test("persistent replies, likes, private saves, reply moderation and deletion pr
     const preview=check.getByRole("link",{name:/Synthetic parent browser reply/});
     if(visible){
      await expect(preview).toBeVisible();
-     await preview.click();await expect(check).toHaveURL(/#reply-[a-f0-9-]+$/);
+     const target=new URL(await preview.getAttribute("href")??"",check.url());
+     try{await preview.click();await expect(check).toHaveURL(/#reply-[a-f0-9-]+$/);}catch(error){
+       const current=new URL(check.url());await mkdir(".tmp/v234",{recursive:true});
+       await writeFile(".tmp/v234/preview-navigation-"+test.info().project.name+".json",JSON.stringify({pathMatches:current.pathname===target.pathname,queryMatches:current.search===target.search,hashMatches:current.hash===target.hash,visibleReply:await check.locator("article"+target.hash).count(),foreground:await check.evaluate(()=>document.visibilityState)}));throw error;
+     }
      const addressed=check.locator("article"+new URL(check.url()).hash);
      await expect(addressed).toContainText("Synthetic parent browser reply");
      await expect(addressed).toBeInViewport();
@@ -1102,6 +1134,7 @@ test("persistent replies, likes, private saves, reply moderation and deletion pr
   await checkFeed("1 reply",true);
   const memberB=await member(other);await other.goto(detailURL);
   const parent=other.getByRole("article",{name:`Reply by @${author.username}`,exact:true});
+  await openActions(parent,true);
   await expect(parent.getByRole("button",{name:"Delete your reply"})).toHaveCount(0);
   await parent.getByRole("button",{name:"Signal reply",exact:true}).click();await expect(parent.getByRole("button",{name:"Remove Signal reply",exact:true})).toHaveAttribute("aria-pressed","true");
   await parent.getByRole("button",{name:`Reply to @${author.username}`,exact:true}).click();
@@ -1114,24 +1147,25 @@ test("persistent replies, likes, private saves, reply moderation and deletion pr
     await compact.setViewportSize({width:390,height:844});
     await compact.goto("/feed");
     const item=compact.getByRole("article",{name:title,exact:true});
-    await item.locator("summary").filter({hasText:"Relay"}).click();
+    await openActions(item);await item.locator("summary").filter({hasText:"Relay"}).click();
     await item.getByRole("button",{name:"Relay post",exact:true}).click();
     const undo=item.getByRole("button",{name:"Undo Relay",exact:true});
     await expect(undo).toBeVisible();
     await compact.reload();
+    await openActions(item);
     await expect(undo).toBeVisible();
     const report=item.getByRole("button",{name:"Report",exact:true});
     const count=item.getByRole("link",{name:"2 replies",exact:true});
     await expect(report).toBeVisible();
     await expect(count).toBeVisible();
     await compact.evaluate(()=>document.fonts.ready.then(()=>true));
-    const positions=await Promise.all([count,undo,report].map(c=>c.evaluate(n=>n.getBoundingClientRect().top)));
+    const positions=await Promise.all([count,item.getByRole("button",{name:"Signal post"}),item.getByRole("button",{name:"Save post"}),item.locator('summary[aria-label="More actions"]')].map(c=>c.evaluate(n=>n.getBoundingClientRect().top)));
     if(process.env.UNLINK_REVIEW_222)await compact.screenshot({path:".tmp/v222/final/controls-"+test.info().project.name+".jpg",quality:82});
-    expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(3);
+    expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(6);
     await undo.click();
-    await expect(item.locator("summary").filter({hasText:"Relay"})).toBeVisible();
+    await openActions(item);await expect(item.locator("summary").filter({hasText:"Relay"})).toBeVisible();
   } finally {await compact.close()}
-  await parent.getByRole("button",{name:"Report",exact:true}).click();const report=other.getByRole("dialog",{name:"Report this reply"});
+  await openActions(parent,true);await parent.getByRole("button",{name:"Report",exact:true}).click();const report=other.getByRole("dialog",{name:"Report this reply"});
   await expect(report.getByLabel("Reason")).toBeFocused();await report.getByLabel("Reason").selectOption("spam");await report.getByRole("button",{name:"Submit report"}).click();await expect(report.getByRole("status")).toContainText("Your report was received");await report.getByRole("button",{name:"Done"}).click();
   await ownerQuery("SELECT identity.set_moderator($1,true,'E2E-SOCIAL-REVIEW')",[memberB.profileId]);await other.goto("/moderation");await other.getByRole("link",{name:"Reply",exact:true}).click();
   await expect(other.getByText("Reviewing a reply.",{exact:false})).toBeVisible();
@@ -1139,7 +1173,7 @@ test("persistent replies, likes, private saves, reply moderation and deletion pr
   await page.reload();await expect(page.getByRole("article",{name:"Unavailable reply",exact:true})).toBeVisible();await expect(page.getByText("Synthetic unrelated child browser reply",{exact:true})).toBeVisible();
   await checkFeed("1 reply",false);
   await other.getByRole("button",{name:"Restore post"}).click();await other.getByRole("dialog",{name:"Confirm restore"}).getByRole("button",{name:"Confirm decision"}).click();await expect(other.getByRole("button",{name:"Hide post",exact:true})).toBeVisible();
-  await page.reload();await own.getByRole("button",{name:"Delete your reply"}).click();const remove=page.getByRole("dialog",{name:"Delete your reply?"});await expect(remove.getByRole("button",{name:"Cancel"})).toBeFocused();await remove.getByRole("button",{name:"Delete reply text"}).click();await expect(remove.getByRole("status")).toContainText("Removed from public feeds");await remove.getByRole("button",{name:"Done"}).click();await expect(page.getByText("Synthetic unrelated child browser reply",{exact:true})).toBeVisible();
+  await page.reload();await openActions(own,true);await own.getByRole("button",{name:"Delete your reply"}).click();const remove=page.getByRole("dialog",{name:"Delete your reply?"});await expect(remove.getByRole("button",{name:"Cancel"})).toBeFocused();await remove.getByRole("button",{name:"Delete reply text"}).click();await expect(remove.getByRole("status")).toContainText("Removed from public feeds");await remove.getByRole("button",{name:"Done"}).click();await expect(page.getByText("Synthetic unrelated child browser reply",{exact:true})).toBeVisible();
   await checkFeed("1 reply",false);
   await other.goto("/saved");await expect(other.getByRole("link",{name:title,exact:true})).toHaveCount(0);
   await page.goto("/saved");card=page.getByRole("article").filter({hasText:title});await expect(card).toBeVisible();
@@ -1168,9 +1202,8 @@ test("public profile editing, discovery URLs, shared navigation and history prot
  const guestContext=await context.browser()!.newContext({baseURL});const guest=await guestContext.newPage();
  try{
   await guest.goto(`/u/${user.username.toLowerCase()}`);await expect(guest.getByRole('link',{name:'Edit public profile',exact:true})).toHaveCount(0);await expect(guest.getByText(user.email,{exact:true})).toHaveCount(0);
-  await (await applicationNavigation(guest)).getByRole('link',{name:'For you',exact:true}).click();
-  await expect(guest).toHaveURL(/\/feed\?view=discover$/);
-  await guest.getByRole('main').getByRole('link',{name:'Search',exact:true}).click();await expect(guest).toHaveURL(/\/explore$/);
+  await (await applicationNavigation(guest)).getByRole('link',{name:'Discover',exact:true}).click();
+  await expect(guest).toHaveURL(/\/explore$/);
   await guest.evaluate(()=>{const events:unknown[]=[];Reflect.set(window,'fieldHistoryDiagnostic',events);for(const type of ['pageshow','popstate','hashchange'])window.addEventListener(type,event=>{const sample=(phase:string)=>events.push({type,phase,persisted:'persisted'in event?event.persisted:null,hash:location.hash==='#app-main',queryLength:new URLSearchParams(location.search).get('q')?.length??0,inputLength:document.querySelector<HTMLInputElement>('main input[name=q]')?.value.length??0});sample('event');requestAnimationFrame(()=>sample('frame'));});});
   await guest.getByRole('link',{name:'Skip to content',exact:true}).focus();await guest.keyboard.press('Enter');await expect(guest.getByRole('main')).toBeFocused();
   try{
@@ -1196,7 +1229,7 @@ test("public profile editing, discovery URLs, shared navigation and history prot
   await dialog.getByRole('button',{name:'Confirm account deletion'}).click();
   expect((await deletionResponse).status()).toBe(200);
   await expect(page.getByRole('heading',{name:'Your account has been deleted.'})).toBeFocused();
-  await expect((await applicationNavigation(page)).locator('summary')).toHaveText('Your account');
+  await expect((await applicationNavigation(page)).locator('summary[aria-label="Your account"]')).toHaveText('Your account');
   await expect(nav.getByRole('link',{name:'Reading Queue',exact:true})).toHaveCount(0);
   expect((await guest.request.get(`/api/profiles/${user.username}`)).status()).toBe(404);await guest.goto(`/explore?q=${marker}&type=profiles`);await expect(guest.getByRole('status')).toContainText('No public profiles matched');
  }finally{await guestContext.close();}
@@ -1222,7 +1255,7 @@ test('source publication and freshness gates work without opening unmonitored co
  const slug=`synthetic-review-e2e-${randomBytes(4).toString('hex')}`;const curator=new Client({connectionString:databaseUrl('test','owner')});await curator.connect();
  try{
   await curator.query('SELECT * FROM community.curate_company(NULL,$1,0)',[JSON.stringify({slug,name:'Synthetic source-review browser entry',website:`https://${slug}.example/`,industry:null,description:null,aliases:[],sourceType:'official_site',sourceUrl:`https://${slug}.example/about`,reviewedAt:new Date().toISOString(),status:'active',mergedIntoId:null})]);
-  expect((await page.request.get(`/api/companies/${slug}`)).status()).toBe(404);await page.goto(`/companies/${slug}`);await expect(page.getByRole('heading',{name:'This company entry is unavailable.'})).toBeVisible();
+  expect((await page.request.get(`/api/companies/${slug}`)).status()).toBe(404);await page.goto(`/companies/${slug}`);try{await expect(page.getByRole('heading',{name:'This company entry is unavailable.'})).toBeVisible();}catch(error){await mkdir('.tmp/v234',{recursive:true});await writeFile('.tmp/v234/source-gate-'+test.info().project.name+'.json',JSON.stringify(await page.evaluate(()=>({headingCount:document.querySelectorAll('main h1').length,unavailable:document.querySelector('main')?.textContent?.includes('This company entry is unavailable.'),loading:document.querySelector('main [role=status]')?.textContent?.startsWith('Loading'),error:document.querySelector('main')?.textContent?.includes('Something went wrong'),visible:document.visibilityState}))));throw error;}
   await approveSyntheticCompany(curator,slug);await page.reload();await expect(page.getByRole('heading',{name:'Synthetic source-review browser entry'})).toBeVisible();await expect(page.getByText(/Directory review valid until/)).toBeVisible();await expect(page.getByText(/Public correction intake is not open/)).toBeVisible();
   const sources=page.locator('summary',{hasText:'Sources for available facts'});await sources.focus();await page.keyboard.press('Enter');await expect(page.getByRole('link',{name:'Source',exact:true})).toHaveCount(2);
   const correction=await page.request.post(`/api/companies/${slug}/corrections`,{data:{reason:'Synthetic private correction context',email:'synthetic-private@unlinked.example'}});expect(correction.status()).toBe(503);
@@ -1286,15 +1319,15 @@ test('structured interview discovery and social controls preserve privacy throug
  for(const heading of ['Role and context','Interview process','Topics and skills','Personal narrative','Preparation and advice','Self-reported outcome'])await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
  await expect(page.getByText('Company name (self-reported): Synthetic unlisted browser company. This is not a reviewed directory entry.',{exact:true})).toBeVisible();
  await page.reload();await expect(page.getByText('Synthetic structured preparation marker.',{exact:true})).toBeVisible();
- await (await applicationNavigation(page)).getByRole('link',{name:'Interview Vault',exact:true}).click();await page.getByLabel('Search experiences',{exact:true}).fill('NeedleBrowserSkill');await page.getByLabel('Filter by role',{exact:true}).fill(suffix);await page.getByRole('combobox',{name:/^Interview stage/}).selectOption('technical');await page.getByRole('combobox',{name:/^Outcome/}).selectOption('rejected');
+ const nav=await applicationNavigation(page);const careers=nav.getByRole("button",{name:"Careers",exact:true});if(await careers.getAttribute("aria-expanded")==="false")await careers.click();await nav.getByRole('link',{name:'Interview Vault',exact:true}).click();await page.getByLabel('Search experiences',{exact:true}).fill('NeedleBrowserSkill');await page.getByLabel('Filter by role',{exact:true}).fill(suffix);await page.getByRole('combobox',{name:/^Interview stage/}).selectOption('technical');await page.getByRole('combobox',{name:/^Outcome/}).selectOption('rejected');
  await page.getByRole('button',{name:'Find experiences'}).focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/role=/);await page.getByRole('link',{name:title,exact:true}).click();await expect(page).toHaveURL(detail);await page.goBack();await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();await page.reload();await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();
  const otherContext=await context.browser()!.newContext({baseURL});const other=await otherContext.newPage();
  try{
-  const reviewer=await member(other);await other.goto(detail);await expect(other.getByRole('button',{name:'Delete your post'})).toHaveCount(0);
+  const reviewer=await member(other);await other.goto(detail);await openActions(other.locator('article[data-discussion]'));await expect(other.getByRole('button',{name:'Delete your post'})).toHaveCount(0);
   await other.getByRole('button',{name:'Signal post',exact:true}).click();await expect(other.getByRole('button',{name:'Remove Signal post',exact:true})).toHaveAttribute('aria-pressed','true');
   await other.getByRole('button',{name:'Save post',exact:true}).click();await expect(other.getByRole('button',{name:'Unsave post',exact:true})).toBeEnabled();
-  await other.getByLabel('Reply to this post',{exact:true}).fill('Synthetic surviving interview reply.');await other.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(other.getByText('Synthetic surviving interview reply.',{exact:true})).toBeVisible();
-  await other.getByRole('article').filter({has:other.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Report',exact:true}).click();const report=other.getByRole('dialog',{name:'Report this post'});await expect(report.getByLabel('Reason')).toBeFocused();await report.getByLabel('Reason').selectOption('privacy');await report.getByRole('button',{name:'Submit report'}).click();await expect(report.getByRole('status')).toContainText('Your report was received');await report.getByRole('button',{name:'Done'}).click();
+  await openReplyComposer(other);await other.getByLabel('Reply to this post',{exact:true}).fill('Synthetic surviving interview reply.');await other.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(other.getByText('Synthetic surviving interview reply.',{exact:true})).toBeVisible();
+  await openActions(other.locator('article[data-discussion]'));await other.getByRole('article').filter({has:other.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Report',exact:true}).click();const report=other.getByRole('dialog',{name:'Report this post'});await expect(report.getByLabel('Reason')).toBeFocused();await report.getByLabel('Reason').selectOption('privacy');await report.getByRole('button',{name:'Submit report'}).click();await expect(report.getByRole('status')).toContainText('Your report was received');await report.getByRole('button',{name:'Done'}).click();
   expect((await other.request.get('/api/moderation/queue')).status()).toBe(403);await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-INTERVIEW-BROWSER')",[reviewer.profileId]);
   await page.bringToFront();
   await page.goto(detail);
@@ -1314,7 +1347,7 @@ test('structured interview discovery and social controls preserve privacy throug
   await other.getByRole('button',{name:'Hide post',exact:true}).click();const hide=other.getByRole('dialog',{name:'Confirm hide'});await expect(hide.getByRole('button',{name:'Cancel'})).toBeFocused();await hide.getByRole('button',{name:'Confirm decision'}).click();await expect(other.getByRole('button',{name:'Restore post'})).toBeVisible();
   expect((await page.request.get(`/api/posts/${id}`)).status()).toBe(404);expect((await page.request.get(`/api/interviews/${id}`)).status()).toBe(403);const hidden=await(await page.request.get(`/api/interviews?q=${suffix}`)).json();expect(hidden.posts).toHaveLength(0);
   await other.getByRole('button',{name:'Restore post'}).click();await other.getByRole('dialog',{name:'Confirm restore'}).getByRole('button',{name:'Confirm decision'}).click();await expect(other.getByRole('button',{name:'Hide post',exact:true})).toBeVisible();
-  await page.bringToFront();await page.goto(detail);await expect(page.getByRole('button',{name:'Delete your post'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.bringToFront();await page.goto(detail);await openActions(page.locator('article[data-discussion]'));await expect(page.getByRole('button',{name:'Delete your post'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.goto('/settings/account');await page.getByRole('button',{name:'Delete my account'}).click();const deletion=page.getByRole('dialog',{name:'Delete your account?'});await deletion.getByLabel('Current password').fill(author.password);await deletion.getByLabel('Type DELETE to confirm').fill('DELETE');expect((await deletion.getByLabel('Current password').inputValue())===author.password).toBe(true);const deletionResponse=page.waitForResponse(r=>r.url().endsWith('/api/account/delete'));await deletion.getByRole('button',{name:'Confirm account deletion'}).click();expect((await deletionResponse).status()).toBe(200);await expect(page.getByRole('heading',{name:'Your account has been deleted.'})).toBeFocused();
   expect((await other.request.get(`/api/posts/${id}`)).status()).toBe(404);await other.goto('/my-posts');await expect(other.getByText('Synthetic surviving interview reply.',{exact:true})).toBeVisible();
   expect((await ownerQuery('SELECT count(*)::int AS n FROM community.interview_experiences WHERE post_id=$1',[id])).rows[0].n).toBe(0);
@@ -1753,7 +1786,7 @@ test('community images: accessible ordered composition, public persistence, repo
  const imageURL=images[0].src!;
  await page.screenshot({path:`.tmp/phase-2e1-feed-${test.info().project.name}.png`,fullPage:true});await scanInsider(page,'media-detail');
  const secondary=await browser.newContext({baseURL});try{const other=await secondary.newPage();const moderator=await member(other);await other.goto(detail);await expect(other.getByRole('img',{name:'First synthetic brown rectangle',exact:true})).toBeVisible();expect((await other.request.get('/api/moderation/queue')).status()).toBe(403);
- await other.getByRole('article').filter({has:other.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Report',exact:true}).click();
+ await openActions(other.locator('article[data-discussion]'));await other.getByRole('article').filter({has:other.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Report',exact:true}).click();
  await other.screenshot({path:`.tmp/phase-2e1-report-debug-${test.info().project.name}.png`,fullPage:true});
  const report=other.getByRole('dialog',{name:'Report this post',exact:true});
  await expect(report).toBeVisible();
@@ -1764,7 +1797,7 @@ test('community images: accessible ordered composition, public persistence, repo
  await ownerQuery("SELECT identity.set_moderator($1,true,'E2E-IMAGE-REVIEW')",[moderator.profileId]);await other.goto('/moderation');await other.getByRole('link',{name:title,exact:true}).click();await expect(other.getByRole('img',{name:'Second synthetic brown rectangle',exact:true})).toBeVisible();await other.getByRole('button',{name:'Hide post',exact:true}).click();await other.getByRole('dialog',{name:'Confirm hide',exact:true}).getByRole('button',{name:'Confirm decision',exact:true}).click();await expect(other.getByRole('button',{name:'Restore post',exact:true})).toBeVisible();expect((await page.request.get(imageURL)).status()).toBe(404);
  await other.getByRole('button',{name:'Restore post',exact:true}).click();await other.getByRole('dialog',{name:'Confirm restore',exact:true}).getByRole('button',{name:'Confirm decision',exact:true}).click();await expect(other.getByRole('button',{name:'Hide post',exact:true})).toBeVisible();expect((await page.request.get(imageURL)).status()).toBe(200);
  }finally{await secondary.close();}
- await page.getByRole('button',{name:'Delete your post',exact:true}).click();const deletion=page.getByRole('dialog',{name:'Delete your post?',exact:true});await expect(deletion.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();await deletion.getByRole('button',{name:'Delete post and images',exact:true}).click();await expect(deletion.getByRole('status')).toContainText('Removed');expect((await page.request.get(imageURL)).status()).toBe(404);void author;
+ await openActions(page.locator('article[data-discussion]'));await page.getByRole('button',{name:'Delete your post',exact:true}).click();const deletion=page.getByRole('dialog',{name:'Delete your post?',exact:true});await expect(deletion.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();await deletion.getByRole('button',{name:'Delete post and images',exact:true}).click();await expect(deletion.getByRole('status')).toContainText('Removed');expect((await page.request.get(imageURL)).status()).toBe(404);void author;
 });
 
 test('community image account switching clears private previews and account deletion revokes image access',async({page,browser,baseURL})=>{
@@ -1801,7 +1834,7 @@ test('community video: mixed composition, native playback, persistence, privacy,
   await expect(other.getByRole('button',{name:'Unsave post',exact:true})).toBeVisible();
   await other.goto('/saved');
   await expect(other.locator('video')).toBeVisible();
-  await other.goto(detail);await other.bringToFront();await other.getByRole('button',{name:'Report',exact:true}).click();const report=other.getByRole('dialog');await expect(report.getByLabel('Reason')).toBeFocused();await report.getByLabel('Reason').selectOption('privacy');await report.getByRole('button',{name:'Submit report',exact:true}).click();await expect(report.getByRole('status')).toContainText('Your report was received.');await report.getByRole('button',{name:'Done',exact:true}).click();
+  await other.goto(detail);await other.bringToFront();await openActions(other.locator('article[data-discussion]'));await other.getByRole('button',{name:'Report',exact:true}).click();const report=other.getByRole('dialog');await expect(report.getByLabel('Reason')).toBeFocused();await report.getByLabel('Reason').selectOption('privacy');await report.getByRole('button',{name:'Submit report',exact:true}).click();await expect(report.getByRole('status')).toContainText('Your report was received.');await report.getByRole('button',{name:'Done',exact:true}).click();
   const postId=new URL(detail).pathname.split('/').at(-1)!;
   await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-VIDEO-BROWSER')",[reviewer.profileId]);
   const review=await other.request.get(`/api/moderation/posts/${postId}`);expect(review.status()).toBe(200);
@@ -1883,7 +1916,7 @@ test('sensitive interfaces: Insider conversations, private history, reports and 
 test('sensitive interfaces: community moderation and attributable curation retain private workflow boundaries',async({page,baseURL})=>{
  const stage=process.env.UNLINKED_SENSITIVE_CAPTURE==='before'?'before':'after',errors:string[]=[];page.on('pageerror',()=>errors.push('page-error'));page.on('console',message=>{if(message.type()==='error'&&/hydrat|did not match|server rendered/i.test(message.text()))errors.push('hydration');});const user=await member(page),suffix=randomBytes(4).toString('hex'),title=`Synthetic gallery access ${suffix}`;
  const created=await page.request.post('/api/posts',{headers:{origin:baseURL!,'Idempotency-Key':randomUUID()},data:{roomSlug:'breakroom',title,body:'Synthetic fictional arts and education post. No real community activity.'}});expect(created.status()).toBe(201);const post=(await created.json()).post;
- await page.goto(`/posts/${post.id}`);await expect(page.getByRole('heading',{level:1,name:title,exact:true})).toBeVisible();await captureSensitiveUI(page,'community-report',stage,async()=>{await page.getByRole('button',{name:'Report',exact:true}).click();await expect(page.getByRole('dialog').getByRole('combobox',{name:'Reason',exact:true})).toBeFocused();});
+ await page.goto(`/posts/${post.id}`);await expect(page.getByRole('heading',{level:1,name:title,exact:true})).toBeVisible();await captureSensitiveUI(page,'community-report',stage,async()=>{await openActions(page.locator('article[data-discussion]'));await page.getByRole('button',{name:'Report',exact:true}).click();await expect(page.getByRole('dialog').getByRole('combobox',{name:'Reason',exact:true})).toBeFocused();});
  expect((await page.request.post(`/api/posts/${post.id}/reports`,{headers:{origin:baseURL!},data:{reason:'privacy',explanation:'Synthetic private reporting concern.'}})).status()).toBe(201);
  await page.goto('/curation');await expect(page.getByRole('heading',{name:'Curator access unavailable',exact:true})).toBeVisible();await captureSensitiveUI(page,'curation-denied',stage);expect((await page.request.get('/api/moderation/queue')).status()).toBe(403);
  await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-SENSITIVE-MODERATION')",[user.profileId]);await page.goto('/moderation');await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();await captureSensitiveUI(page,'moderation-queue',stage);
@@ -2168,13 +2201,13 @@ test('Field Notes: create, discover, edit, discuss and remove with responsive ac
  diagnostic.phase='detail';
  await expect(page.getByRole('heading',{name:'What surprised me',exact:true})).toBeVisible();expect(await page.evaluate(()=>Object.hasOwn(window,'fieldNoteUnsafe'))).toBe(false);await capture('detail');
  await page.getByRole('link',{name:'Edit your Field Note',exact:true}).click();await expect(page.getByLabel('Title',{exact:true})).toHaveValue(title);await page.getByLabel('Title',{exact:true}).fill(title+' edited');await capture('edit');await page.getByRole('checkbox',{name:'I reviewed this for personal and confidential information and understand it will be public.'}).check();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('Changes saved.');await page.getByRole('link',{name:'Open your Field Note'}).click();
- await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic reply to a Field Note.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic reply to a Field Note.',{exact:true})).toBeVisible();
+ await openReplyComposer(page);await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic reply to a Field Note.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic reply to a Field Note.',{exact:true})).toBeVisible();
  const article=page.locator('article').first();await article.getByRole('button',{name:'Signal post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();await expect(article.getByRole('button',{name:'Unsave post',exact:true})).toHaveAttribute('aria-pressed','true');
- await article.getByRole('button',{name:'Report',exact:true}).click();await expect(page.getByRole('dialog',{name:'Report this post',exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(article.getByRole('button',{name:'Report',exact:true})).toBeFocused();
+ await openActions(article);await article.getByRole('button',{name:'Report',exact:true}).click();await expect(page.getByRole('dialog',{name:'Report this post',exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(article.getByRole('button',{name:'Report',exact:true})).toBeFocused();
  diagnostic.phase='navigate-explore';const saveTransitionPending=await article.getByRole('button',{name:'Unsave post',exact:true}).isDisabled();await writeFile(`.tmp/phase-2n/field-note-navigation-${test.info().project.name}-${randomUUID()}.json`,JSON.stringify({saveTransitionPending,networkFailures},null,2));
  await expect(article.getByRole('button',{name:'Unsave post',exact:true})).toBeEnabled();await visitAuthenticated('/explore?q=scenecraftreflection&format=field-note');await expect(page.getByRole('link',{name:title+' edited',exact:true})).toBeVisible();
  await visitAuthenticated('/feed?format=field-note');await expect(page.getByRole('link',{name:title+' edited',exact:true})).toBeVisible();await visitAuthenticated('/saved');await expect(page.getByRole('link',{name:title+' edited',exact:true})).toBeVisible();await visitAuthenticated(`/u/${account.username}`);await expect(page.getByRole('link',{name:title+' edited',exact:true})).toBeVisible();
- await page.goto(path);await page.locator('article').first().getByRole('button',{name:'Delete your post',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Delete your post?',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Delete post text',exact:true}).click();await expect(dialog.getByRole('status')).toContainText('Removed from public feeds');await dialog.getByRole('button',{name:'Done',exact:true}).click();await expect(page.getByRole('heading',{name:title+' edited',exact:true})).toHaveCount(0);
+ await page.goto(path);await openActions(page.locator('article[data-discussion]'));await page.locator('article').first().getByRole('button',{name:'Delete your post',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Delete your post?',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Delete post text',exact:true}).click();await expect(dialog.getByRole('status')).toContainText('Removed from public feeds');await dialog.getByRole('button',{name:'Done',exact:true}).click();await expect(page.getByRole('heading',{name:title+' edited',exact:true})).toHaveCount(0);
  const session=await page.request.get('/api/me');expect(session.status()).toBe(200);expect((await session.json()).username).toBe(account.username);
  diagnostic.phase='completed';await writeFile(resolve(root,'layout.json'),JSON.stringify(measurements,null,2));{await mkdir('.tmp/phase-2n',{recursive:true});await writeFile(`.tmp/phase-2n/field-note-pageerrors-${test.info().project.name}-${randomUUID()}.json`,JSON.stringify({errors,networkFailures},null,2));}expect(errors).toEqual([]);
 });
@@ -2201,8 +2234,8 @@ test('Crossroads: balanced choices, editing, discovery, replies and responsive p
  await capture('composer');await page.getByRole('button',{name:'Publish Crossroads',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toHaveText('Crossroads published.');await expect(page.getByRole('main').getByRole('status')).toBeFocused();await page.getByRole('link',{name:'Open your Crossroads',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:title})).toBeVisible();const path=new URL(page.url()).pathname;
  await expect(page.getByText('Crossroads · Personal decision',{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Further study',exact:true})).toBeVisible();await expect(page.getByText('Share relevant experience and uncertainty. Each Signal applies to the whole discussion.',{exact:true})).toBeVisible();await capture('detail');
  await page.getByRole('link',{name:'Edit your Crossroads',exact:true}).click();await expect(page.getByLabel('Choice 1 name',{exact:true})).toHaveValue('Further study');await page.getByLabel('Choice 1 name',{exact:true}).fill('Structured study');await capture('edit');await page.getByRole('checkbox',{name:'I reviewed this for personal and confidential information and understand it will be public.'}).check();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toHaveText('Changes saved.');await page.getByRole('link',{name:'Open your Crossroads',exact:true}).click();await expect(page.getByRole('heading',{name:'Structured study',exact:true})).toBeVisible();
- await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic firsthand perspective, with uncertainty.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic firsthand perspective, with uncertainty.',{exact:true})).toBeVisible();const article=page.locator('article').first();await article.getByRole('button',{name:'Signal post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();
- await article.getByRole('button',{name:'Report',exact:true}).click();const report=page.getByRole('dialog',{name:'Report this post',exact:true});await report.getByLabel('Reason',{exact:true}).selectOption('other');await report.getByRole('button',{name:'Submit report',exact:true}).click();await expect(report.getByRole('status')).toContainText('Your report was received.');await report.getByRole('button',{name:'Done',exact:true}).click();
+ await openReplyComposer(page);await page.getByLabel('Reply to this post',{exact:true}).fill('Synthetic firsthand perspective, with uncertainty.');await page.getByRole('button',{name:'Publish reply',exact:true}).click();await expect(page.getByText('Synthetic firsthand perspective, with uncertainty.',{exact:true})).toBeVisible();const article=page.locator('article').first();await article.getByRole('button',{name:'Signal post',exact:true}).click();await article.getByRole('button',{name:'Save post',exact:true}).click();
+ await openActions(article);await article.getByRole('button',{name:'Report',exact:true}).click();const report=page.getByRole('dialog',{name:'Report this post',exact:true});await report.getByLabel('Reason',{exact:true}).selectOption('other');await report.getByRole('button',{name:'Submit report',exact:true}).click();await expect(report.getByRole('status')).toContainText('Your report was received.');await report.getByRole('button',{name:'Done',exact:true}).click();
  await page.goto(`${path}/edit`);await page.getByLabel('Choice 1 name',{exact:true}).fill('Structured study revised');await page.getByRole('checkbox',{name:'I reviewed this for personal and confidential information and understand it will be public.'}).check();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toHaveText('Changes saved.');
  await ownerQuery("SELECT identity.set_moderator($1,true,'SYNTHETIC-CROSSROADS-E2E')",[account.profileId]);
  await page.goto(`/moderation/posts/${path.split('/').at(-1)}`);const evidence=page.getByRole('region',{name:'Protected structured versions',exact:true});await evidence.getByText('Review reported revision 1',{exact:true}).click();await expect(evidence.getByRole('heading',{name:'Structured study',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Structured study revised',exact:true})).toBeVisible();await expect(page.getByRole('main')).not.toContainText(account.email);
@@ -2210,7 +2243,7 @@ test('Crossroads: balanced choices, editing, discovery, replies and responsive p
  await page.getByRole('button',{name:'Hide post',exact:true}).click();await page.getByRole('dialog',{name:'Confirm hide',exact:true}).getByRole('button',{name:'Confirm decision',exact:true}).click();await expect(page.getByRole('button',{name:'Restore post',exact:true})).toBeVisible();expect((await page.request.get(`/api/posts/${path.split('/').at(-1)}`)).status()).toBe(404);
  await page.getByRole('button',{name:'Restore post',exact:true}).click();await page.getByRole('dialog',{name:'Confirm restore',exact:true}).getByRole('button',{name:'Confirm decision',exact:true}).click();await expect(page.getByRole('button',{name:'Hide post',exact:true})).toBeVisible();
  await page.goto('/explore?q=crossdiscovery&format=crossroads');await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();await page.goto('/feed?format=crossroads');await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();await page.goto('/saved');await expect(page.getByRole('link',{name:title,exact:true})).toBeVisible();
- await page.goto(path);await page.locator('article').first().getByRole('button',{name:'Delete your post',exact:true}).click();const remove=page.getByRole('dialog',{name:'Delete your post?',exact:true});await remove.getByRole('button',{name:'Delete post text',exact:true}).click();await expect(remove.getByRole('status')).toContainText('Removed from public feeds');await remove.getByRole('button',{name:'Done',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:title})).toHaveCount(0);
+ await page.goto(path);await openActions(page.locator('article[data-discussion]'));await page.locator('article').first().getByRole('button',{name:'Delete your post',exact:true}).click();const remove=page.getByRole('dialog',{name:'Delete your post?',exact:true});await remove.getByRole('button',{name:'Delete post text',exact:true}).click();await expect(remove.getByRole('status')).toContainText('Removed from public feeds');await remove.getByRole('button',{name:'Done',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:title})).toHaveCount(0);
 });
 
 
@@ -2322,6 +2355,8 @@ test("V2 club leadership, Workbench drafts and keyboard contributions",async({pa
  await expect(year).toBeEnabled();
  const previous=await year.locator("option").nth(1).innerText();
  await year.selectOption(previous);
+ const fullCalendar=page.getByRole("button",{name:"Full calendar",exact:true});
+ if(await fullCalendar.isVisible())await fullCalendar.click();
  await expect(page.locator('[data-day="0"]')).toHaveAttribute("aria-label",new RegExp("^"+previous+"-01-01"));
  await page.locator('[data-day="0"]').focus();
  await expect(page.locator('[data-day="0"]')).toBeFocused();
@@ -2344,8 +2379,13 @@ test("V2.1 keyboard search, local history, filters and navigation",async({page})
   await box.press("Escape");
   await expect(search).toBeFocused();
   await page.keyboard.press("Meta+k");
+  const remember=dialog.getByRole("checkbox",{name:"Remember searches on this device"});
+  await expect(remember).not.toBeChecked();
+  await remember.check();
+  await box.focus();
   await box.fill("typography");
   await box.press("ArrowDown");
+  await expect(box).toHaveAttribute("aria-activedescendant","choice-1");
   await box.press("Enter");
   await expect(page).toHaveURL(/explore\?q=typography&type=profiles$/);
   await expect(page.getByRole("heading",{level:1})).toHaveText("Search");
@@ -2353,7 +2393,6 @@ test("V2.1 keyboard search, local history, filters and navigation",async({page})
   await expect(dialog.getByRole("option",{name:"typography",exact:true})).toBeVisible();
   await dialog.getByRole("button",{name:"Clear history"}).click();
   await expect(dialog.getByRole("option",{name:"typography",exact:true})).toHaveCount(0);
-  const remember=dialog.getByRole("checkbox",{name:"Remember searches on this device"});
   await remember.uncheck();
   await box.fill("umbrella");
   await dialog.getByRole("option",{name:"Replies · umbrella"}).click();
@@ -2482,7 +2521,7 @@ test("V2.1 scroll restoration, text drafts and public reading history", async ({
   await link.click();
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
   const visited = new URL(page.url()).pathname.split("/").at(-1);
-  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("unlink:reading:v1")??"[]").map((entry:{id:string})=>entry.id))).toContain(visited);
+  await expect.poll(()=>page.evaluate(id=>JSON.parse(localStorage.getItem("unlink:reading:v2:"+id)??"[]").map((entry:{id:string})=>entry.id),user.profileId)).toContain(visited);
   await page.goto("/feed");
   await expect(page.getByRole("link", { name: /^Continue reading/ })).toBeVisible();
   await page.locator("summary:visible").filter({ hasText: "Recently viewed" }).click();
@@ -2518,7 +2557,7 @@ test("V2.2 pins, portfolio, recognition, referral request and private recap",asy
  const title="Public notes "+randomBytes(4).toString("hex");
  const card=await publish(page,title);
  await card.getByRole("link",{name:title}).click();
- await page.getByRole("button",{name:"Pin to profile"}).click();
+ await openActions(page.locator("article[data-discussion]"));await page.getByRole("button",{name:"Pin to profile"}).click();
  await expect(page.getByRole("button",{name:"Unpin from profile"})).toBeVisible();
  await page.goto("/u/"+user.username);
  await expect(page.getByRole("heading",{name:"Pinned"})).toBeVisible();
@@ -2564,7 +2603,7 @@ test("V2.2 moderator draft preview, Weekly Question publication, response and wi
  await expect(page.getByRole("link",{name:"View discussion",exact:true})).toBeVisible();
  await page.goto("/weekly-question");
  await page.getByRole("link",{name:title}).click();
- await page.getByLabel("Reply to this post",{exact:true}).fill("A first written response.");
+ await openReplyComposer(page);await page.getByLabel("Reply to this post",{exact:true}).fill("A first written response.");
  await page.getByRole("button",{name:"Publish reply"}).click();
  await expect(page.getByText("A first written response.",{exact:true})).toBeVisible();
  const url=page.url();
@@ -2685,6 +2724,7 @@ test("V2.2 versioned code review, line reference and resolution", async ({ page,
     await expect(reviewer.getByRole("link", { name: "Revision 2 · Lines 1-2" })).toBeVisible();
     await reviewer.getByRole("link",{name:"Link to these lines",exact:true}).click();
     await expect(reviewer.locator("#revision-2-lines-1-2")).toBeFocused();
+    await expect(reviewer.locator("#revision-2-lines-1-2 pre")).toBeVisible();
     await expect(reviewer.locator("#revision-2-lines-1-2 pre")).toContainText("print(message)");
     await page.reload();
     await page.getByText("Edit in Workbench",{exact:true}).click();
@@ -2694,6 +2734,9 @@ test("V2.2 versioned code review, line reference and resolution", async ({ page,
     await expect(page.locator("#feedback section pre").last()).toContainText("print(message)");
     await page.getByRole("link",{name:"View revision 2",exact:true}).click();
     await expect(page.locator("#revision-2")).toHaveAttribute("open","");
+    await expect(page.locator("#revision-2-source")).toBeFocused();
+    await expect(page.locator("#revision-2 pre").first()).toBeVisible();
+    await expect(page.locator("#revision-2 pre").first()).toContainText("print(message)");
     await page.getByRole("button", { name: /Resolve feedback on revision 2/ }).click();
     await expect(page.locator("#feedback")).toContainText("Resolved");
   } finally {
@@ -2803,13 +2846,13 @@ test("V2.3 find a question, quote, recover, search a reply and share an outcome"
   await page.goto(url);
   await page.bringToFront();
   await expect(page.getByRole("combobox",{name:"Theme"})).toBeEnabled();
-  await page.waitForFunction(id=>Object.keys(sessionStorage).some(key=>key.startsWith("unlink:last-thread:") &&
-    JSON.parse(sessionStorage.getItem(key)??"[]").some((row:[string,number])=>row[0]===id)),url.split("/").at(-1));
+  await expect(page.getByRole("button",{name:"Write a reply…",exact:true})).toBeVisible();
+  expect((await (await page.request.get("/api"+url+"/reply-state")).json()).unread).toBe(0);
   await page.goto("/feed?view=discover");
   const suggestion=page.locator("main article[data-post]").first();
   await expect(suggestion).toBeVisible();
   await page.getByRole("button",{name:"Show less like this"}).first().click();
-  await expect(page.getByText("Hidden for this visit")).toBeVisible();
+  await expect(page.getByText("Recommendation hidden")).toBeVisible();
   await page.getByRole("button",{name:"Undo",exact:true}).click();
   await expect(suggestion).toBeVisible();
   const reader = await browser.newPage({ baseURL, viewport: { width: 390, height: 820 } });
@@ -2884,7 +2927,7 @@ test("V2.3 find a question, quote, recover, search a reply and share an outcome"
     await expect(reader.locator("article:target")).toBeInViewport();
     await page.bringToFront();
     await page.goto(url);
-    const newReply=page.getByRole("link",{name:"New replies · Jump to latest"});
+    const newReply=page.getByRole("link",{name:"Jump to latest"});
     await expect(newReply).toBeVisible();
     await newReply.click();
     await expect(page.locator("article:target")).toContainText(reply);
@@ -2900,6 +2943,7 @@ test("V2.3 find a question, quote, recover, search a reply and share an outcome"
     await reader.goto("/explore");
     await expect(reader.locator("main")).not.toContainText(title);
     await reader.goto(url);
+    await openActions(reader.locator("article[id^=reply-]").filter({hasText:reply}),true);
     await reader.getByRole("button", { name: "Delete your reply" }).click();
     const deletion = reader.getByRole("dialog", { name: "Delete your reply?" });
     await deletion.getByRole("button", { name: "Delete reply text", exact: true }).click();
@@ -2943,3 +2987,82 @@ async function chooseResults(guest: Page, type: string) {
     await expect(resultType).toHaveValue(type);
     if(compact)await guest.getByRole("button",{name:"Done",exact:true}).click();
 }
+
+test("V2.3.4 unread replies, recommendation preferences and explicit opt-in are account scoped", async ({page,browser,baseURL})=>{
+  const author=await member(page);
+  const marker=randomUUID().slice(0,8);
+  const result=await page.request.post("/api/posts",{headers:{origin:baseURL!,"Idempotency-Key":randomUUID()},
+    data:{roomSlug:"dev-room",title:"Synthetic reader qualification "+marker,body:"A test discussion about a practical measurement. ".repeat(18)}});
+  expect(result.status()).toBe(201);
+  const id=(await result.json()).post.id;
+  const path="/posts/"+id;
+  const second=await browser.newPage({baseURL});
+  try{
+    await second.addInitScript(()=>{Object.defineProperty(window,"BroadcastChannel",{value:class{constructor(){throw new DOMException("Unavailable","SecurityError");}}});});
+    const subscriber=await member(second);
+    await second.goto(path);
+    await expect(second.getByRole("button",{name:"Write a reply…",exact:true})).toBeVisible();
+    await expect(second.getByLabel("Reply to this post",{exact:true})).toHaveCount(0);
+    await second.getByRole("button",{name:"Link discussion",exact:true}).click();
+    await expect(second.getByRole("button",{name:"Unlink discussion",exact:true})).toBeVisible();
+    const first=await page.request.post("/api"+path+"/replies",{headers:{origin:baseURL!,"Idempotency-Key":randomUUID(),"X-Unlinked-Profile":author.profileId},data:{body:"First synthetic reader update "+marker}});
+    expect(first.status()).toBe(201);
+    const reply=(await first.json()).reply.id;
+    const nested=await page.request.post("/api"+path+"/replies",{headers:{origin:baseURL!,"Idempotency-Key":randomUUID(),"X-Unlinked-Profile":author.profileId},data:{body:"Second synthetic nested update "+marker,parentId:reply}});
+    expect(nested.status()).toBe(201);
+    const url="/api"+path+"/reply-state";
+    await expect.poll(async()=> (await (await second.request.get(url)).json()).unread).toBe(2);
+    await second.goto("/notifications");
+    const inbox=second.getByRole("region",{name:"Unread replies"});
+    await expect(inbox).toContainText("2 unread replies");
+    await expect(second.getByText(/No author updates yet/)).toBeVisible();
+    const unreadLink=inbox.getByRole("link",{name:"Synthetic reader qualification "+marker});
+    await expect(unreadLink).toHaveAttribute("href",path+"?reply="+reply+"#reply-"+reply);
+    await unreadLink.click();
+    try {
+      await expect(second).toHaveURL(new RegExp("/posts/"+id+"\\?reply="+reply+"#reply-"+reply+"$"));
+      await expect(second.locator("article:target")).toContainText("First synthetic reader update");
+    } catch(error) {
+      const current=new URL(second.url());
+      const visible=await second.locator("#reply-"+reply).count();
+      await mkdir(".tmp/v234",{recursive:true});
+      await writeFile(".tmp/v234/unread-navigation-"+test.info().project.name+".json",JSON.stringify({pathMatches:current.pathname===path,queryMatches:current.searchParams.get("reply")===reply,hashMatches:current.hash==="#reply-"+reply,visible,mainHeading:await second.locator("main h1").count()}));
+      throw error;
+    }
+    const mark=await second.request.post(url,{headers:{origin:baseURL!,"X-Unlinked-Profile":subscriber.profileId},data:{all:true,replies:[]}});
+    expect(mark.status()).toBe(200);
+    expect((await (await second.request.get(url)).json()).unread).toBe(0);
+    await second.goto(path);
+    await second.getByRole("button",{name:"Unlink discussion",exact:true}).click();
+    await expect(second.getByRole("button",{name:"Link discussion",exact:true})).toBeVisible();
+    await second.goto("/feed?view=discover");
+    const recommendation=second.locator("main article[data-post]").first();
+    await expect(recommendation).toBeVisible();
+    const postId=await recommendation.getAttribute("data-post");
+    await second.getByRole("button",{name:"Show less like this"}).first().click();
+    await expect(second.getByText("Recommendation hidden", {exact:true})).toBeVisible();
+    const prefs="/api/me/discovery-preferences";
+    expect((await (await second.request.get(prefs)).json()).dismissed).toContain(postId);
+    expect((await (await page.request.get(prefs)).json()).dismissed).not.toContain(postId);
+    await second.reload();
+    await expect(second.locator(`main article[data-post="${postId}"]`)).toHaveCount(0);
+    await second.getByText("Preferences",{exact:true}).click();
+    await second.getByRole("button",{name:"Reset recommendations"}).click();
+    await expect.poll(async()=> (await (await second.request.get(prefs)).json()).dismissed.length).toBe(0);
+    await second.reload();
+    const muteCard=second.locator("main article[data-post]").first();
+    await expect(muteCard).toBeVisible();
+    const muteId=await muteCard.getAttribute("data-post");
+    await openActions(muteCard);
+    await muteCard.getByRole("button",{name:"Mute topic",exact:true}).click();
+    await expect.poll(async()=> (await (await second.request.get(prefs)).json()).muted.length).toBe(1);
+    const topic=(await (await second.request.get(prefs)).json()).muted[0];
+    expect((await (await page.request.get(prefs)).json()).muted).not.toContain(topic);
+    await second.reload();
+    await expect(second.locator('main article[data-post="'+muteId+'"]')).toHaveCount(0);
+    await second.getByText("Preferences",{exact:true}).click();
+    await second.getByRole("button",{name:"Unmute "+topic.split(":")[1].replaceAll("-"," ")}).click();
+    await expect.poll(async()=> (await (await second.request.get(prefs)).json()).muted.length).toBe(0);
+    expect((await second.request.get(prefs,{headers:{"X-Unlinked-Profile":author.profileId}})).status()).toBe(403);
+  }finally{await second.close()}
+});

@@ -117,3 +117,10 @@
 .reader .slide article[data-length=short] .storyBody { text-wrap:pretty }
 .reader .slide article[data-length=short] h2 { margin-bottom:4px }
 .reader .storyActions button { min-width:44px }
+
+.reader .storyActions [data-more-actions] { margin-inline-start:auto; }
+.reader .storyActions [data-more-actions][open] { flex-basis:100%; }
+.reader .storyActions [data-more-actions][open]>summary { margin-inline-start:auto; }
+.reader .storyActions [data-more-panel] { position:static; width:100%; max-height:none; box-shadow:none; }
+
+.poll .choice[aria-pressed="true"]{font-weight:650;outline:1px solid var(--text);background:var(--selected)}.poll .choices+.button{margin-top:10px}
