@@ -2,6 +2,8 @@
 
 Unlink is an invite-only pseudonymous community for conversations, clubs, projects and collaborative problem solving. Students and professionals can share what they are building, ask questions, discuss decisions and follow the outcomes of conversations.
 
+Browse the [hosted Unlink community](https://unlink-web-staging.up.railway.app/). Registration is invitation-only.
+
 ![Desktop discussion feed](docs/screenshots/Feed-1440-light.jpg)
 
 [Mobile Stories reader](docs/screenshots/Stories-390-dark.jpg)
