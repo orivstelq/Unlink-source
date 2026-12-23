@@ -1,5 +1,10 @@
+import { betaEffectiveDate } from "@/lib/beta-terms";
+
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Community guidelines · Unlink" };
 export default function Guidelines() {
+  const configuredDate = process.env.UNLINKED_BETA_EFFECTIVE_DATE;
+  const effectiveDate = betaEffectiveDate(configuredDate);
   return (
     <>
       <h1>Community guidelines</h1>
@@ -22,6 +27,8 @@ export default function Guidelines() {
         ))}
       </ol>
       <h2 id="beta">Beta terms</h2>
+      <p>Unlink, an independently operated platform.</p>
+      <p>{effectiveDate ? <>Effective <time dateTime={configuredDate}>{effectiveDate}</time> for the beta terms and privacy notice.</> : "The effective date will be set when the beta opens."}</p>
       <p>
         The initial Unlink beta is for adults aged 18 or older who have received an individual invitation.
         Keep your invitation and account details private. Share only material you have permission to
@@ -61,9 +68,25 @@ export default function Guidelines() {
       <p>
         Account deletion removes your contributions, portfolio, club roles, links, saved items, referrals and
         private usage history. Reports and limited audit records may remain under the existing retention
-        policy. Copies made by others can persist. Encrypted recovery backups may also contain earlier
-        records until they expire. Recovery procedures reconcile account deletions before restored data
-        may be used. For privacy or deletion questions, use the support address above.
+        policy. Copies made by others can persist. See the <a href="#retention">retention details</a> below.
+      </p>
+      <h3 id="retention">Retention details</h3>
+      <p>
+        The following periods are enforced as eligibility for cleanup. Records may remain longer until
+        cleanup runs or pending moderation work is resolved.
+      </p>
+      <ul>
+        <li>Closed post and Insider reports become eligible for removal 90 days after closure. Pending reports remain available for review.</li>
+        <li>Moderation and moderator-access audit records, including Insider action records, become eligible for removal 365 days after creation.</li>
+        <li>Club reports and club decisions remain available for review. An automated expiry schedule for these records is pending.</li>
+        <li>Account-deletion retry proofs expire after 24 hours. Limited, keyed deletion records used for recovery reconciliation become eligible for removal after 400 days.</li>
+        <li>Deleted-account email reservations expire after two hours and username reservations after 365 days.</li>
+      </ul>
+      <p>
+        Encrypted recovery backups may contain earlier records. Our recovery procedure requires
+        account-deletion reconciliation before a restored database is used. Backup retention depends
+        on the verified backup configuration. For privacy or deletion questions, use the support
+        address above.
       </p>
       <h2 id="library">Founding library</h2>
       <p>
